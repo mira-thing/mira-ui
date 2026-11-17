@@ -16,6 +16,8 @@ export interface ListRowProps extends Omit<HTMLAttributes<HTMLElement>, 'title'>
   active?: boolean
   disabled?: boolean
   variant?: 'plain' | 'pill'
+  /** `lg` for media lists, whose rows carry cover art */
+  size?: 'md' | 'lg'
   onSelect?: () => void
   as?: 'div' | 'li'
 }
@@ -32,6 +34,7 @@ export function ListRow({
   active = false,
   disabled = false,
   variant = 'plain',
+  size = 'md',
   onSelect,
   as: Tag = 'div',
   className,
@@ -40,6 +43,7 @@ export function ListRow({
   const classes = [
     styles.row,
     styles[variant],
+    size === 'lg' ? styles.lg : '',
     tone === 'danger' ? styles.danger : '',
     focused ? styles.focused : '',
     active ? styles.active : '',

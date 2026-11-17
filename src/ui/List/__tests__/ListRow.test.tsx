@@ -33,6 +33,13 @@ describe('ListRow', () => {
     expect(screen.getByTestId('row')).not.toHaveClass('plain', 'disabled')
   })
 
+  it('takes the large size only when asked', () => {
+    const { rerender } = render(<ListRow data-testid="row" title="Queue" />)
+    expect(screen.getByTestId('row')).not.toHaveClass('lg')
+    rerender(<ListRow data-testid="row" title="Queue" size="lg" />)
+    expect(screen.getByTestId('row')).toHaveClass('lg')
+  })
+
   it('selects from its hit area', () => {
     const onSelect = vi.fn()
     render(<ListRow title="Queue" onSelect={onSelect} />)

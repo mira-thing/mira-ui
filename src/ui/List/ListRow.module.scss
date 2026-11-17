@@ -70,6 +70,26 @@
   margin-right: $s-3;
 }
 
+.lg {
+  // media lists run to the screen edge, where the knob covers the duration
+  .hit {
+    padding-right: calc(#{$s-3} + 2%);
+  }
+
+  .title {
+    font-size: $fs-2xl;
+    font-weight: $fw-medium;
+  }
+
+  .subtitle {
+    @include type(body);
+  }
+
+  .value {
+    @include type(body);
+  }
+}
+
 .active .title {
   color: $accent;
 }
