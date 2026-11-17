@@ -27,4 +27,13 @@ describe('PageHeader', () => {
     expect(screen.getByText('2 tracks')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument()
   })
+
+  it('takes the large size only when asked', () => {
+    const { rerender } = render(<PageHeader title="Home" />)
+    const header = screen.getByRole('heading').parentElement!.parentElement!
+    expect(header).toHaveClass('header')
+    expect(header).not.toHaveClass('lg')
+    rerender(<PageHeader title="Home" size="lg" />)
+    expect(header).toHaveClass('header', 'lg')
+  })
 })
