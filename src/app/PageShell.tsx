@@ -29,6 +29,8 @@ export interface PageShellProps<R extends BaseRoute = PageRoute> {
   theme?: ThemeInput
   /** re-rasterises the glass panels when it changes; the page id is deliberately not in it */
   paintKey?: string
+  /** pages that slide in fully opaque over a page that hides at once; they still fade out as they leave */
+  slideIn?: readonly R['id'][]
 }
 
 /**
@@ -46,6 +48,7 @@ export function PageShell<R extends BaseRoute = PageRoute>({
   overlays,
   theme,
   paintKey = '',
+  slideIn = [],
 }: PageShellProps<R>) {
   const rootRef = useRef<HTMLDivElement>(null)
   const uiScale = useUiScale()
@@ -62,6 +65,9 @@ export function PageShell<R extends BaseRoute = PageRoute>({
   if (forcedPage !== null && previous && previous.key !== leftKey) setLeftKey(previous.key)
 
   const entering = forcedPage === null && shown.key !== enteredKey
+  const slidesIn = entering && slideIn.includes(shown.id)
+  // the page a slide-in covers hides at once, so it has no fade to wait out
+  if (slidesIn && previous && previous.key !== leftKey) setLeftKey(previous.key)
   const leaving = forcedPage === null && previous && previous.key !== leftKey ? previous : null
   const leavingKey = leaving?.key ?? null
 
@@ -101,6 +107,8 @@ export function PageShell<R extends BaseRoute = PageRoute>({
               styles.page,
               inactive ? styles.pageInactive : '',
               covered ? styles.pageCovered : '',
+              isCurrent && slidesIn ? styles.pageSlideIn : '',
+              !isCurrent && slidesIn ? styles.pageUnderSlideIn : '',
             ]
               .filter(Boolean)
               .join(' ')}

@@ -17,7 +17,7 @@ import { NavigationContext, type Navigation } from '@/app/navigation'
 import { LEAVE_FALLBACK_MS, PageShell } from '@/app/PageShell'
 import { createRouteBack, RouteBackContext } from '@/app/routeBack'
 import { resolveRoute } from '@/app/routes'
-import { usePages, type PageEntry } from '@/app/usePages'
+import { usePages, type PageEntry, type PageId } from '@/app/usePages'
 import {
   DEV_SCREENS_ENABLED,
   forcedPageOf,
@@ -121,6 +121,9 @@ export default function App() {
     </OverlayContext.Provider>
   )
 }
+
+// the player's first raster outlasts most of a fade-in, so it slides in already opaque
+const SLIDE_IN_PAGES: readonly PageId[] = ['player']
 
 function AppContent() {
   const auth = useAuth()
@@ -799,6 +802,7 @@ function AppContent() {
             overlays={globalOverlays}
             theme={theme ? { art: theme.art, narrating: theme.djFallback } : undefined}
             paintKey={String(artSizeFor(settings.uiScalePct))}
+            slideIn={SLIDE_IN_PAGES}
           />
         </NavigationContext.Provider>
       </RouteBackContext.Provider>
