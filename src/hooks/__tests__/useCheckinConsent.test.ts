@@ -60,6 +60,40 @@ describe('useCheckinConsent', () => {
     },
   )
 
+  describe('pending', () => {
+    it.each([
+      ['it is blocked', { busy: true }],
+      ['it is loading', { loading: true }],
+      ['the card is up', { open: true }],
+    ])('is true while %s', (_why, over) => {
+      const { result } = renderHook(() => useCheckinConsent(params(over)))
+      expect(result.current.pending).toBe(true)
+    })
+
+    it.each(['granted', 'denied', 'disabled'] as const)(
+      'is false once the daemon reports %s',
+      (c) => {
+        const { result } = renderHook(() =>
+          useCheckinConsent(params({ status: idle({ checkin_consent: c }) })),
+        )
+        expect(result.current.pending).toBe(false)
+      },
+    )
+
+    it('is false while the daemon reports nothing', () => {
+      const { result } = renderHook(() => useCheckinConsent(params({ status: idle() })))
+      expect(result.current.pending).toBe(false)
+    })
+
+    it('clears on the answer, before the daemon echoes it', () => {
+      const { result } = renderHook(() => useCheckinConsent(params()))
+      expect(result.current.pending).toBe(true)
+
+      act(() => result.current.choose('granted'))
+      expect(result.current.pending).toBe(false)
+    })
+  })
+
   it('records the answer and closes the card', () => {
     const onAnswered = vi.fn()
     const { result } = renderHook(() => useCheckinConsent(params({ onAnswered })))

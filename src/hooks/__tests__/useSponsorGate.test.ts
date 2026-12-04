@@ -15,6 +15,10 @@ describe('useSponsorGate', () => {
   function params(over: Partial<UseSponsorGateParams> = {}): UseSponsorGateParams {
     return {
       status: activeStatus,
+      busy: false,
+      consentOpen: false,
+      consentPending: false,
+      updateCardOpen: false,
       shown: () => false,
       onShow: vi.fn(),
       ...over,
@@ -108,5 +112,76 @@ describe('useSponsorGate', () => {
     expect(onShow).not.toHaveBeenCalled()
     advance(1)
     expect(onShow).toHaveBeenCalledTimes(1)
+  })
+
+  describe('when something else is on screen as the timer fires', () => {
+    const blockers = {
+      'the update card': { updateCardOpen: true },
+      'the consent card': { consentOpen: true },
+      'consent about to ask': { consentPending: true },
+      'a busy overlay': { busy: true },
+    } satisfies Record<string, Partial<UseSponsorGateParams>>
+
+    function mountBlocked(blocked: Partial<UseSponsorGateParams>) {
+      const onShow = vi.fn()
+      const hook = renderHook((p: UseSponsorGateParams) => useSponsorGate(p), {
+        initialProps: params({ onShow, ...blocked }),
+      })
+      advance(SPONSOR_AFTER_PLAY_MS)
+      return { onShow, ...hook }
+    }
+
+    it.each(Object.entries(blockers))('waits for %s to close', (_, blocked) => {
+      const { onShow, rerender } = mountBlocked(blocked)
+      expect(onShow).not.toHaveBeenCalled()
+
+      rerender(params({ onShow }))
+      expect(onShow).toHaveBeenCalledTimes(1)
+    })
+
+    it('waits for both when two are up', () => {
+      const { onShow, rerender } = mountBlocked({ busy: true, updateCardOpen: true })
+
+      rerender(params({ onShow, updateCardOpen: true }))
+      expect(onShow).not.toHaveBeenCalled()
+
+      rerender(params({ onShow }))
+      expect(onShow).toHaveBeenCalledTimes(1)
+    })
+
+    it('asks only once after the blocker clears', () => {
+      const { onShow, rerender } = mountBlocked({ busy: true })
+
+      rerender(params({ onShow }))
+      rerender(params({ onShow, busy: true }))
+      rerender(params({ onShow }))
+      advance(SPONSOR_AFTER_PLAY_MS)
+      expect(onShow).toHaveBeenCalledTimes(1)
+    })
+
+    it('drops the ask if playback stops while blocked', () => {
+      const { onShow, rerender } = mountBlocked({ busy: true })
+
+      rerender(params({ onShow, busy: true, status: idle }))
+      rerender(params({ onShow, status: idle }))
+      expect(onShow).not.toHaveBeenCalled()
+
+      rerender(params({ onShow }))
+      advance(SPONSOR_AFTER_PLAY_MS - 1)
+      expect(onShow).not.toHaveBeenCalled()
+    })
+
+    it('drops the ask if the sponsor was shown by hand while blocked', () => {
+      let shown = false
+      const onShow = vi.fn()
+      const { rerender } = renderHook((p: UseSponsorGateParams) => useSponsorGate(p), {
+        initialProps: params({ onShow, busy: true, shown: () => shown }),
+      })
+      advance(SPONSOR_AFTER_PLAY_MS)
+
+      shown = true
+      rerender(params({ onShow, shown: () => shown }))
+      expect(onShow).not.toHaveBeenCalled()
+    })
   })
 })
