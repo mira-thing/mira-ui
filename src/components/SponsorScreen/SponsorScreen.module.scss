@@ -11,7 +11,7 @@ $support-wash-dim: rgba(240, 109, 180, 0.05);
   @include column;
   align-items: center;
   z-index: $z-menu;
-  animation: sponsorFadeIn $dur-slow $ease-standard both;
+  animation: sponsorFadeIn var(--sponsor-fade) $ease-standard both;
 }
 
 @keyframes sponsorFadeIn {
