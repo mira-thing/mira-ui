@@ -65,7 +65,7 @@ function ScenePage(p: PageProps) {
 }
 
 function renderPage(p: PageProps = props()) {
-  // setup.ts runs msw with onUnhandledRequest: 'error', and neither call the
+  // setup.ts runs msw with onUnhandledFrame: 'error', and neither call the
   // player makes is in the default handler set
   server.use(
     http.get('*/player/saved', () => HttpResponse.json({ saved: false })),

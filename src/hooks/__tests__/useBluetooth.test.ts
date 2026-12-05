@@ -245,17 +245,19 @@ describe('useBluetooth auto-reconnect with 503 retry', () => {
 
     renderHook(() => useBluetooth())
 
+    // msw 3 answers a few ticks late and the retry is armed off the 503, so wait for
+    // each attempt to land before stepping to the next
     await vi.advanceTimersByTimeAsync(0)
-    expect(attempts).toBe(1)
+    await vi.waitFor(() => expect(attempts).toBe(1))
 
     await vi.advanceTimersByTimeAsync(2_000)
-    expect(attempts).toBe(2)
+    await vi.waitFor(() => expect(attempts).toBe(2))
 
     await vi.advanceTimersByTimeAsync(2_000)
-    expect(attempts).toBe(3)
+    await vi.waitFor(() => expect(attempts).toBe(3))
 
     await vi.advanceTimersByTimeAsync(2_000)
-    expect(attempts).toBe(4)
+    await vi.waitFor(() => expect(attempts).toBe(4))
 
     // locks the n < 4 cap so off-by-one doesn't accidentally keep hammering
     await vi.advanceTimersByTimeAsync(30_000)
