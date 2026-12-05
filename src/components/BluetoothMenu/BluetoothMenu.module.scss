@@ -17,8 +17,7 @@
 }
 
 .card {
-  width: 460px;
-  max-width: calc(100% - #{$s-6});
+  width: $popup-width;
   max-height: calc(100% - #{$s-6});
   overflow-y: auto;
   padding: $s-6;

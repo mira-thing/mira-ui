@@ -5,6 +5,9 @@ $screen-height: 480px;
 // layout
 $pad-x: 12px;
 $pad-y: 12px;
+// clear of the knob, which overhangs the screen's edge
+$popup-inset-x: calc(#{$pad-x} + 5%);
+$popup-width: calc(100% - 2 * #{$popup-inset-x});
 $art-size: 200px;
 $art-size-large: 320px;
 $bottom-bar-h: 144px;
