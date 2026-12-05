@@ -47,8 +47,11 @@ export function PlaylistsPage({ restoreKey }: PlaylistsPageProps) {
     nav.setFocusKey(key)
     nav.push({ id: 'playlist', params: { uri: playlist.uri, name: playlist.name } })
   }
+  // a saved tail key is gone once its page lands; focus the last real row instead of the top
+  const lastKey = items.length ? items[items.length - 1].uri : undefined
   const knob = useKnobNav({
     keys,
+    defaultKey: restoreKey && isMoreKey(restoreKey) ? lastKey : undefined,
     restoreKey,
     onSelect: select,
     disabled: (key) => isMoreKey(key) && !error,

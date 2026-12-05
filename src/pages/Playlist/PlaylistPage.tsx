@@ -78,8 +78,11 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive }: PlaylistPa
     nav.setFocusKey(key)
     setSheetTrack(track)
   }
+  // a saved tail key is gone once its page lands; focus the last real row instead of Play
+  const lastKey = items.length ? rows[items.length - 1].key : undefined
   const knob = useKnobNav({
     keys,
+    defaultKey: restoreKey && isMoreKey(restoreKey) ? lastKey : undefined,
     restoreKey,
     onSelect: select,
     disabled: (key) => (isMoreKey(key) && !error) || tracksByKey.get(key)?.playable === false,

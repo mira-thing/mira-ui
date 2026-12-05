@@ -194,13 +194,15 @@ describe('PlaylistPage', () => {
       expect(offsets).toEqual([0, 50])
     })
 
-    it('ignores a restored tail key that no longer exists', async () => {
+    it('lands on the last loaded track when the restored tail key no longer exists', async () => {
       const { library } = serve(makeTracks(120))
       setup({ restoreKey: '__more:100' })
-      await tracksLoaded()
-      expect(button('Play')).toHaveAttribute('aria-selected', 'true')
-      await new Promise((resolve) => setTimeout(resolve, 100))
-      expect(library.playlist).toHaveLength(1)
+      await waitFor(() => expect(trackRow('Track 49')).toHaveAttribute('aria-selected', 'true'))
+      // the last row is near the end, so exactly one more page is asked for, once
+      await waitFor(() => expect(library.playlist).toHaveLength(2))
+      await new Promise((resolve) => setTimeout(resolve, 150))
+      expect(library.playlist).toHaveLength(2)
+      expect(trackRow('Track 49')).toHaveAttribute('aria-selected', 'true')
     })
 
     it('does not load again on its own while focus rests on a failed page', async () => {
