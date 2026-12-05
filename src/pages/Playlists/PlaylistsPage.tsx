@@ -8,13 +8,14 @@ import { Artwork } from '@/ui/Artwork'
 import { EmptyState } from '@/ui/EmptyState'
 import { KnobList, LG_ART_PX, LG_ROW_PX, ListRow, type ListSection } from '@/ui/List'
 import { Page, PageHeader } from '@/ui/Page'
-import { PLAYLISTS_KEY, playlistsCache, songCount } from './libraryCache'
-import { LibraryBody, MORE_KEY, MoreRow, RETRY_KEY } from './LibraryStates'
+import { isMoreKey, moreKey, PLAYLISTS_KEY, playlistsCache, songCount } from './libraryCache'
+import { LibraryBody, MoreRow, RETRY_KEY } from './LibraryStates'
 import libraryStyles from './LibraryStates.module.scss'
 
-type Row = { kind: 'playlist'; playlist: LibraryPlaylist } | { kind: 'more'; failed: boolean }
+type Row =
+  { kind: 'playlist'; playlist: LibraryPlaylist } | { kind: 'more'; key: string; failed: boolean }
 
-const rowKey = (row: Row) => (row.kind === 'playlist' ? row.playlist.uri : MORE_KEY)
+const rowKey = (row: Row) => (row.kind === 'playlist' ? row.playlist.uri : row.key)
 
 export interface PlaylistsPageProps {
   /** the row focused when the page was last covered */
@@ -26,20 +27,20 @@ export function PlaylistsPage({ restoreKey }: PlaylistsPageProps) {
   const nav = useNavigation()
   const overlays = useOverlayState()
   const list = usePagedList(playlistsCache, PLAYLISTS_KEY)
-  const { items, loaded, error, failedFirst, hasTail } = list
+  const { items, loaded, error, failedFirst, hasTail, nextOffset } = list
 
   const sections = useMemo<ListSection<Row>[]>(() => {
     const rows: Row[] = items.map((playlist) => ({ kind: 'playlist', playlist }))
-    if (hasTail) rows.push({ kind: 'more', failed: !!error })
+    if (hasTail) rows.push({ kind: 'more', key: moreKey(nextOffset), failed: !!error })
     return [{ key: 'playlists', items: rows }]
-  }, [items, hasTail, error])
+  }, [items, hasTail, error, nextOffset])
   const keys = useMemo(
     () => (failedFirst ? [RETRY_KEY] : sections[0].items.map(rowKey)),
     [failedFirst, sections],
   )
 
   const select = (key: string) => {
-    if (key === RETRY_KEY || key === MORE_KEY) return list.retry()
+    if (key === RETRY_KEY || isMoreKey(key)) return list.retry()
     const playlist = items.find((p) => p.uri === key)
     if (!playlist) return
     // saved here as well: a tap pushes in the same tick, before the focus effect could report it
@@ -50,7 +51,7 @@ export function PlaylistsPage({ restoreKey }: PlaylistsPageProps) {
     keys,
     restoreKey,
     onSelect: select,
-    disabled: (key) => key === MORE_KEY && !error,
+    disabled: (key) => isMoreKey(key) && !error,
     onFocus: nav.setFocusKey,
     enabled: !overlays.busy,
   })

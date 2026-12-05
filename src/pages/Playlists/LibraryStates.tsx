@@ -7,9 +7,8 @@ import { ListRow } from '@/ui/List'
 import { libraryErrorText } from './libraryCache'
 import styles from './LibraryStates.module.scss'
 
-/** The knob key of a list's error retry and of its trailing loading-more row. */
+/** The knob key of a list's error retry. */
 export const RETRY_KEY = '__retry'
-export const MORE_KEY = '__more'
 
 export function LibraryLoading({ label }: { label: string }) {
   return (
