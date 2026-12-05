@@ -111,7 +111,7 @@ describe('UiKitPage', () => {
     const { unmount } = renderKit()
 
     fireEvent.click(screen.getByRole('button', { name: '115' }))
-    expect(root.style.getPropertyValue('zoom')).toBe(String(800 / 696))
+    expect(Number(root.style.getPropertyValue('zoom'))).toBeCloseTo(800 / 696, 5)
     expect(localStorage.getItem('mira.settings.v1')).toBeNull()
 
     unmount()

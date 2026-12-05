@@ -91,9 +91,17 @@ describe('useThemeSource', () => {
 const ALBUM_A_PAINTS = [
   'radial-gradient(closest-side, rgb(17, 52, 49) 0%, rgba(17, 52, 49, 0.97) 10%, rgba(17, 52, 49, 0.72) 30%, rgba(17, 52, 49, 0.34) 52%, rgba(17, 52, 49, 0.09) 74%, rgba(17, 52, 49, 0.015) 90%, rgba(17, 52, 49, 0) 100%)',
   'radial-gradient(closest-side, rgba(92, 23, 27, 0.9) 0%, rgba(92, 23, 27, 0.873) 10%, rgba(92, 23, 27, 0.648) 30%, rgba(92, 23, 27, 0.306) 52%, rgba(92, 23, 27, 0.081) 74%, rgba(92, 23, 27, 0.013) 90%, rgba(92, 23, 27, 0) 100%)',
-  'radial-gradient(closest-side, rgba(110, 98, 74, 0.85) 0%, rgba(110, 98, 74, 0.825) 10%, rgba(110, 98, 74, 0.612) 30%, rgba(110, 98, 74, 0.289) 52%, rgba(110, 98, 74, 0.076) 74%, rgba(110, 98, 74, 0.013) 90%, rgba(110, 98, 74, 0) 100%)',
+  'radial-gradient(closest-side, rgba(110, 98, 74, 0.85) 0%, rgba(110, 98, 74, 0.825) 10%, rgba(110, 98, 74, 0.612) 30%, rgba(110, 98, 74, 0.289) 52%, rgba(110, 98, 74, 0.0765) 74%, rgba(110, 98, 74, 0.013) 90%, rgba(110, 98, 74, 0) 100%)',
   'radial-gradient(closest-side, rgba(237, 29, 40, 0.28) 0%, rgba(237, 29, 40, 0.09) 45%, rgba(237, 29, 40, 0) 100%)',
 ]
+
+// as the engine stores them: jsdom 31, like chrome, keeps colour alpha to 8 bits
+const asParsed = (paint: string) => {
+  const el = document.createElement('div')
+  el.style.backgroundImage = paint
+  if (!el.style.backgroundImage) throw new Error(`unparsable paint: ${paint}`)
+  return el.style.backgroundImage
+}
 
 function Probe() {
   const theme = useTheme()
@@ -130,8 +138,8 @@ describe('ThemeProvider', () => {
   it('paints the album orbs exactly as the player did', () => {
     const { container } = render(<ThemeProvider art="a" />)
     const [front, back] = layers(container)
-    expect(paints(front)).toEqual(ALBUM_A_PAINTS)
-    expect(paints(back)).toEqual(ALBUM_A_PAINTS)
+    expect(paints(front)).toEqual(ALBUM_A_PAINTS.map(asParsed))
+    expect(paints(back)).toEqual(ALBUM_A_PAINTS.map(asParsed))
     expect(front).toHaveClass('visible')
     expect(container.querySelector('.idle')).toHaveClass('hidden')
   })
@@ -154,7 +162,7 @@ describe('ThemeProvider', () => {
     act(() => vi.advanceTimersByTime(16))
     const [, back] = layers(container)
     expect(back).toHaveClass('visible')
-    expect(paints(back)).toEqual(ALBUM_A_PAINTS)
+    expect(paints(back)).toEqual(ALBUM_A_PAINTS.map(asParsed))
     expect(container.querySelector('.idle')).toHaveClass('hidden')
   })
 
