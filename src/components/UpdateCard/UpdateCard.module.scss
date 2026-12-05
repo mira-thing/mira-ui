@@ -21,8 +21,7 @@
   padding: $s-6 $s-8;
   border-radius: $r-2xl;
   box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
-  width: 560px;
-  max-width: 100%;
+  width: $popup-width;
   @include flex-gap-y($s-4);
 }
 

@@ -14,9 +14,8 @@ $accent-fallback: 205, 210, 220;
 
 .sheet {
   position: absolute;
-  // clear of the knob, which overhangs the screen's edge
-  left: calc(#{$pad-x} + 5%);
-  right: calc(#{$pad-x} + 5%);
+  left: $popup-inset-x;
+  right: $popup-inset-x;
   bottom: $s-3;
   max-height: calc(100% - #{$s-7});
   overflow-y: auto;
