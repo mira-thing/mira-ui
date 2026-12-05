@@ -49,7 +49,8 @@ describe('applyUiScale', () => {
     applyUiScale(115)
     expect(el.style.width).toBe('696px')
     expect(el.style.height).toBe('418px')
-    expect(el.style.getPropertyValue('zoom')).toBe(String(800 / 696))
+    // zoom reads back at 6 significant digits (jsdom 31, like chrome)
+    expect(Number(el.style.getPropertyValue('zoom'))).toBeCloseTo(800 / 696, 5)
     expect(el.style.transform).toBe('')
   })
 
@@ -57,8 +58,9 @@ describe('applyUiScale', () => {
     const el = mountRoot()
     for (const pct of [85, 90, 95, 105, 110, 115]) {
       applyUiScale(pct)
+      // read back at 6 digits; chrome 69 paints 800 at every notch (rig-checked)
       const z = Number(el.style.getPropertyValue('zoom'))
-      expect(parseFloat(el.style.width) * z).toBeCloseTo(800, 6)
+      expect(parseFloat(el.style.width) * z).toBeCloseTo(800, 2)
       const paintedH = parseFloat(el.style.height) * z
       expect(paintedH).toBeGreaterThanOrEqual(480)
       expect(paintedH).toBeLessThan(481)

@@ -98,7 +98,7 @@ describe('Carousel', () => {
   it('places the first item at rest without animating it there', () => {
     render(<Harness />, { wrapper: withRouter })
 
-    expect(track().style.transform).toBe('translate3d(0px, 0, 0)')
+    expect(track().style.transform).toBe('translate3d(0px, 0px, 0px)')
     expect(track().style.transition).toBe('')
   })
 
@@ -108,7 +108,7 @@ describe('Carousel', () => {
     turn(1, 1)
     expect(options()[1]).toHaveClass('focused')
     // b sits after a at its narrow width: 24 + 196 + 16, less the lead
-    expect(track().style.transform).toBe('translate3d(-212px, 0, 0)')
+    expect(track().style.transform).toBe('translate3d(-212px, 0px, 0px)')
   })
 
   it('clamps at the end, so the last item never pulls away from the edge', () => {
@@ -117,11 +117,11 @@ describe('Carousel', () => {
     turn(10, 1)
     expect(options()[4]).toHaveClass('focused')
     // the track ends at 24 + 264 + 4 * 196 + 4 * 16 = 1136, plus the lead, less the viewport
-    expect(track().style.transform).toBe('translate3d(-360px, 0, 0)')
+    expect(track().style.transform).toBe('translate3d(-360px, 0px, 0px)')
 
     turn(10, -1)
     expect(options()[0]).toHaveClass('focused')
-    expect(track().style.transform).toBe('translate3d(0px, 0, 0)')
+    expect(track().style.transform).toBe('translate3d(0px, 0px, 0px)')
   })
 
   it('selects an unfocused item on tap, focusing it first', () => {
