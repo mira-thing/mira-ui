@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { isSponsorFading } from '@/components/SponsorScreen/fade'
 
 export const SPONSOR_SHOWN_KEY = 'mira.sponsorShown'
 const UPDATE_REMIND_MS = 24 * 60 * 60 * 1000
@@ -41,6 +42,16 @@ const BACK_ORDER: readonly OverlayId[] = [
  * counting them would mean each one blocks its own reappearance.
  */
 const NOT_BUSY: readonly OverlayId[] = ['consent', 'updateCard']
+
+/** drawn beneath the sponsor screen, so they stay shut while it is up and can't take its input */
+const UNDER_SPONSOR: readonly OverlayId[] = [
+  'screensaver',
+  'powerMenu',
+  'settings',
+  'deviceMenu',
+  'btMenu',
+  'menu',
+]
 
 /**
  * Every overlay but the report dialog, which has no flag: `isOpen` reads its
@@ -86,6 +97,10 @@ export interface Overlays {
 
   /** the sponsor screen is one-time, remembered across boots */
   sponsorShown: () => boolean
+  /** `performance.now()` when the sponsor opened; null while it isn't up */
+  sponsorOpenedAt: () => number | null
+  /** the sponsor is still fading in, so Back and presses are meant for what is under it */
+  sponsorFading: () => boolean
   /** earliest time the update card may come back, as an epoch ms */
   updateRemindAt: () => number
   remindLater: () => void
@@ -110,9 +125,20 @@ const NONE: Record<FlagId, boolean> = {
  * close has to remember; deciding *when* to open one is the caller's job.
  */
 export function useOverlays({ forcedOpen, onClosed }: UseOverlaysParams = {}): Overlays {
-  const [flags, setFlags] = useState(NONE)
+  // one state, so openScreensaver can set `by` in the same updater that checks the sponsor
+  const [{ flags, screensaverBy }, setState] = useState<{
+    flags: Record<FlagId, boolean>
+    screensaverBy: ScreensaverBy
+  }>({ flags: NONE, screensaverBy: 'manual' })
+  const setFlags = useCallback(
+    (update: (f: Record<FlagId, boolean>) => Record<FlagId, boolean>) =>
+      setState((s) => {
+        const next = update(s.flags)
+        return next === s.flags ? s : { ...s, flags: next }
+      }),
+    [],
+  )
   const [reportId, setReportId] = useState<string | null>(null)
-  const [screensaverBy, setScreensaverBy] = useState<ScreensaverBy>('manual')
 
   const sponsorShownRef = useRef(false)
   const sponsorShown = useCallback(() => {
@@ -125,6 +151,19 @@ export function useOverlays({ forcedOpen, onClosed }: UseOverlaysParams = {}): O
     }
   }, [])
 
+  const sponsorOpenedAtRef = useRef<number | null>(null)
+  const sponsorOpenedAt = useCallback(() => sponsorOpenedAtRef.current, [])
+  const sponsorFading = useCallback(() => {
+    const at = sponsorOpenedAtRef.current
+    return at !== null && isSponsorFading(at, performance.now())
+  }, [])
+  const sponsorForced = forcedOpen?.sponsor
+  const coveredBySponsor = useCallback(
+    (id: OverlayId, sponsorFlag: boolean) =>
+      (sponsorForced ?? sponsorFlag) && UNDER_SPONSOR.includes(id),
+    [sponsorForced],
+  )
+
   const updateRemindAtRef = useRef(0)
   const updateRemindAt = useCallback(() => updateRemindAtRef.current, [])
 
@@ -133,9 +172,15 @@ export function useOverlays({ forcedOpen, onClosed }: UseOverlaysParams = {}): O
     [forcedOpen, flags, reportId],
   )
 
-  const open = useCallback((id: FlagId) => {
-    setFlags((f) => ({ ...f, [id]: true }))
-  }, [])
+  const open = useCallback(
+    (id: FlagId) => {
+      if (id === 'sponsor' && sponsorOpenedAtRef.current === null) {
+        sponsorOpenedAtRef.current = performance.now()
+      }
+      setFlags((f) => (coveredBySponsor(id, f.sponsor) ? f : { ...f, [id]: true }))
+    },
+    [coveredBySponsor, setFlags],
+  )
 
   const close = useCallback(
     (id: OverlayId) => {
@@ -143,6 +188,7 @@ export function useOverlays({ forcedOpen, onClosed }: UseOverlaysParams = {}): O
         setReportId(null)
       } else {
         if (id === 'sponsor') {
+          sponsorOpenedAtRef.current = null
           sponsorShownRef.current = true
           try {
             window.localStorage.setItem(SPONSOR_SHOWN_KEY, '1')
@@ -154,19 +200,28 @@ export function useOverlays({ forcedOpen, onClosed }: UseOverlaysParams = {}): O
       }
       onClosed?.(id)
     },
-    [onClosed],
+    [onClosed, setFlags],
   )
 
-  const toggle = useCallback((id: FlagId) => {
-    setFlags((f) => ({ ...f, [id]: !f[id] }))
-  }, [])
+  const toggle = useCallback(
+    (id: FlagId) => {
+      setFlags((f) => (!f[id] && coveredBySponsor(id, f.sponsor) ? f : { ...f, [id]: !f[id] }))
+    },
+    [coveredBySponsor, setFlags],
+  )
 
   const openReport = useCallback((id: string) => setReportId(id), [])
 
-  const openScreensaver = useCallback((by: ScreensaverBy) => {
-    setScreensaverBy(by)
-    setFlags((f) => ({ ...f, screensaver: true }))
-  }, [])
+  const openScreensaver = useCallback(
+    (by: ScreensaverBy) => {
+      setState((s) =>
+        coveredBySponsor('screensaver', s.flags.sponsor)
+          ? s
+          : { flags: { ...s.flags, screensaver: true }, screensaverBy: by },
+      )
+    },
+    [coveredBySponsor],
+  )
 
   const remindLater = useCallback(() => {
     updateRemindAtRef.current = Date.now() + UPDATE_REMIND_MS
@@ -185,13 +240,15 @@ export function useOverlays({ forcedOpen, onClosed }: UseOverlaysParams = {}): O
           // on screen, and it needs an explicit answer rather than a dismissal
           return true
         }
+        // a Back in the fade-in is consumed, or it would pop the page the sponsor covers
+        if (id === 'sponsor' && sponsorFading()) return true
         if (id === 'updateCard') remindLater()
         else close(id)
         return true
       }
       return false
     },
-    [isOpen, busy, close, remindLater],
+    [isOpen, busy, close, remindLater, sponsorFading],
   )
 
   return useMemo(
@@ -207,6 +264,8 @@ export function useOverlays({ forcedOpen, onClosed }: UseOverlaysParams = {}): O
       screensaverBy,
       openScreensaver,
       sponsorShown,
+      sponsorOpenedAt,
+      sponsorFading,
       updateRemindAt,
       remindLater,
     }),
@@ -222,6 +281,8 @@ export function useOverlays({ forcedOpen, onClosed }: UseOverlaysParams = {}): O
       screensaverBy,
       openScreensaver,
       sponsorShown,
+      sponsorOpenedAt,
+      sponsorFading,
       updateRemindAt,
       remindLater,
     ],
