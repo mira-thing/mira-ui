@@ -145,13 +145,7 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive }: PlaylistPa
         rowHeight={LG_ROW_PX}
         className={libraryStyles.listInset}
         onEndReached={list.loadMore}
-        renderRow={(row, { focused, disabled }) =>
-          row.kind === 'more' ? (
-            <MoreRow failed={row.failed} focused={focused} />
-          ) : (
-            <TrackRow track={row.track} focused={focused} disabled={disabled} />
-          )
-        }
+        renderRow={renderRow}
         empty={<EmptyState size="page" icon="playlist" title="This playlist is empty" />}
       />
     </LibraryBody>
@@ -167,6 +161,15 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive }: PlaylistPa
         onAddToQueue={addToQueue}
       />
     </>
+  )
+}
+
+// module-level, so the list's memoised rows see the same function on every render
+function renderRow(row: Row, { focused, disabled }: { focused: boolean; disabled: boolean }) {
+  return row.kind === 'more' ? (
+    <MoreRow failed={row.failed} focused={focused} />
+  ) : (
+    <TrackRow track={row.track} focused={focused} disabled={disabled} />
   )
 }
 

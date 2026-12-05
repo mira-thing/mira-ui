@@ -1,6 +1,7 @@
 import {
   useEffect,
   useEffectEvent,
+  memo,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -30,6 +31,42 @@ export interface KnobListProps<T, K extends string> {
   empty: ReactNode
   className?: string
 }
+
+interface RowViewProps<T, K extends string> {
+  rowKey: K
+  item: T
+  top: number
+  height: number
+  focused: boolean
+  disabled: boolean
+  renderRow: KnobListProps<T, K>['renderRow']
+  activate: (key: K) => void
+}
+
+// memoised, so a focus step re-renders only the rows whose `focused` changed
+const RowView = memo(function RowView<T, K extends string>({
+  rowKey,
+  item,
+  top,
+  height,
+  focused,
+  disabled,
+  renderRow,
+  activate,
+}: RowViewProps<T, K>) {
+  return (
+    <div
+      className={styles.row}
+      style={{ top, height }}
+      role="option"
+      aria-selected={focused}
+      aria-disabled={disabled || undefined}
+      onClick={() => activate(rowKey)}
+    >
+      {renderRow(item, { focused, disabled })}
+    </div>
+  )
+}) as <T, K extends string>(props: RowViewProps<T, K>) => ReactNode
 
 /**
  * A sectioned, windowed list driven by `useKnobNav`. Native scroll over absolutely placed
@@ -109,18 +146,19 @@ export function KnobList<T, K extends string>({
               </div>
             )
           }
-          const { focused, disabled, ...item } = nav.itemProps(row.key)
+          const { focused, disabled } = nav.itemProps(row.key)
           return (
-            <div
+            <RowView
               key={`i:${row.key}`}
-              className={styles.row}
-              style={style}
-              role="option"
-              aria-disabled={disabled || undefined}
-              {...item}
-            >
-              {renderRow(row.item, { focused, disabled })}
-            </div>
+              rowKey={row.key}
+              item={row.item}
+              top={style.top}
+              height={style.height}
+              focused={focused}
+              disabled={disabled}
+              renderRow={renderRow}
+              activate={nav.activate}
+            />
           )
         })}
       </div>

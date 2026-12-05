@@ -73,13 +73,7 @@ export function PlaylistsPage({ restoreKey }: PlaylistsPageProps) {
           rowHeight={LG_ROW_PX}
           className={libraryStyles.listInset}
           onEndReached={list.loadMore}
-          renderRow={(row, { focused }) =>
-            row.kind === 'more' ? (
-              <MoreRow failed={row.failed} focused={focused} />
-            ) : (
-              <PlaylistRow playlist={row.playlist} focused={focused} />
-            )
-          }
+          renderRow={renderRow}
           empty={
             <EmptyState
               size="page"
@@ -91,6 +85,15 @@ export function PlaylistsPage({ restoreKey }: PlaylistsPageProps) {
         />
       </LibraryBody>
     </Page>
+  )
+}
+
+// module-level, so the list's memoised rows see the same function on every render
+function renderRow(row: Row, { focused }: { focused: boolean }) {
+  return row.kind === 'more' ? (
+    <MoreRow failed={row.failed} focused={focused} />
+  ) : (
+    <PlaylistRow playlist={row.playlist} focused={focused} />
   )
 }
 
