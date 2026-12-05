@@ -215,11 +215,11 @@ describe('Carousel', () => {
       render(<Harness />, { wrapper: withRouter })
 
       drag(400, 300, { end: false })
-      expect(track().style.transform).toBe('translate3d(-100px, 0, 0)')
+      expect(track().style.transform).toBe('translate3d(-100px, 0px, 0px)')
       expect(track().style.transition).toBe('none')
 
       drag(300, 390, { end: false })
-      expect(track().style.transform).toBe('translate3d(30px, 0, 0)')
+      expect(track().style.transform).toBe('translate3d(30px, 0px, 0px)')
     })
 
     it('focuses the item it is let go nearest', () => {
@@ -228,7 +228,7 @@ describe('Carousel', () => {
       drag(500, 250)
       expect(options()[1]).toHaveClass('focused')
       expect(track().style.transition).toBe('')
-      expect(track().style.transform).toBe('translate3d(-212px, 0, 0)')
+      expect(track().style.transform).toBe('translate3d(-212px, 0px, 0px)')
     })
 
     it('steps one item for a short flick, and springs back from a shorter one', () => {
@@ -239,7 +239,7 @@ describe('Carousel', () => {
 
       drag(300, 280)
       expect(options()[1]).toHaveClass('focused')
-      expect(track().style.transform).toBe('translate3d(-212px, 0, 0)')
+      expect(track().style.transform).toBe('translate3d(-212px, 0px, 0px)')
     })
 
     it('leaves a vertical drag to the page', () => {
@@ -247,7 +247,7 @@ describe('Carousel', () => {
 
       drag(500, 490, { y: 300 })
       expect(options()[0]).toHaveClass('focused')
-      expect(track().style.transform).toBe('translate3d(0px, 0, 0)')
+      expect(track().style.transform).toBe('translate3d(0px, 0px, 0px)')
     })
 
     it('does not select the card a swipe ends on', () => {
@@ -320,13 +320,13 @@ describe('Carousel', () => {
       render(<Harness />, { wrapper: withRouter })
 
       mouseDrag(500, 400, { end: false })
-      expect(track().style.transform).toBe('translate3d(-100px, 0, 0)')
+      expect(track().style.transform).toBe('translate3d(-100px, 0px, 0px)')
       expect(capture).toHaveBeenCalledWith(7)
 
       fireEvent.pointerMove(viewport(), { ...mouse, clientX: 250, clientY: 100, buttons: 1 })
       fireEvent.pointerUp(viewport(), { ...mouse, clientX: 250, clientY: 100 })
       expect(options()[1]).toHaveClass('focused')
-      expect(track().style.transform).toBe('translate3d(-212px, 0, 0)')
+      expect(track().style.transform).toBe('translate3d(-212px, 0px, 0px)')
     })
 
     it('does not select the card a drag ends on', () => {
@@ -354,7 +354,7 @@ describe('Carousel', () => {
       mouseDrag(500, 250, { end: false })
       fireEvent.pointerMove(viewport(), { ...mouse, clientX: 100, clientY: 100, buttons: 0 })
       expect(options()[0]).toHaveClass('focused')
-      expect(track().style.transform).toBe('translate3d(0px, 0, 0)')
+      expect(track().style.transform).toBe('translate3d(0px, 0px, 0px)')
     })
 
     it('ends a press let go off the carousel before it became a drag', () => {
@@ -375,7 +375,7 @@ describe('Carousel', () => {
       fireEvent.pointerMove(viewport(), { ...mouse, clientX: 250, clientY: 100, buttons: 2 })
       fireEvent.pointerUp(viewport(), { ...mouse, button: 2, clientX: 250, clientY: 100 })
       expect(options()[0]).toHaveClass('focused')
-      expect(track().style.transform).toBe('translate3d(0px, 0, 0)')
+      expect(track().style.transform).toBe('translate3d(0px, 0px, 0px)')
     })
   })
 })
