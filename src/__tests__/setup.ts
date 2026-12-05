@@ -36,8 +36,8 @@ if (typeof Element !== 'undefined' && !Element.prototype.animate) {
   Element.prototype.animate = () => ({ cancel() {} }) as unknown as Animation
 }
 
-// onUnhandledRequest: 'error' surfaces fetches we forgot to mock
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+// onUnhandledFrame: 'error' surfaces fetches we forgot to mock
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 
 afterEach(() => {
   cleanup()

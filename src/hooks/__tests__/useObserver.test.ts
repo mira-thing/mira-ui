@@ -287,28 +287,28 @@ describe('useObserver', () => {
       toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
     })
 
-    let requests = 0
-    server.use(
-      http.get('*/observer/status', () => {
-        requests++
-        return HttpResponse.json(activeStatus)
-      }),
-    )
+    server.use(http.get('*/observer/status', () => HttpResponse.json(activeStatus)))
+    // count fetch calls, not handler hits: msw 3 reaches handlers a few ticks later,
+    // so a hit can miss the 3s mark or come from the previous test's poll
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const polls = () =>
+      fetchSpy.mock.calls.filter(([input]) => String(input).includes('/observer/status')).length
 
     renderHook(() => useObserver())
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0)
     })
-    expect(requests).toBe(1)
+    expect(polls()).toBe(1)
 
     await vi.advanceTimersByTimeAsync(2_999)
-    expect(requests).toBe(1)
+    expect(polls()).toBe(1)
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1)
     })
-    expect(requests).toBe(2)
+    expect(polls()).toBe(2)
+    fetchSpy.mockRestore()
   })
 
   it('captures a DJ narration even when the next song supersedes it in the same batch', async () => {
