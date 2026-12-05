@@ -126,12 +126,15 @@ describe('PlaylistsPage', () => {
     expect(offsets).toEqual([0, 50])
   })
 
-  it('ignores a restored tail key that no longer exists', async () => {
+  it('lands on the last loaded row when the restored tail key no longer exists', async () => {
     const requests = serve(120)
     setup({ restoreKey: '__more:100' })
-    await waitFor(() => expect(focused()).toHaveTextContent('Liked Songs'))
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(requests.playlists).toEqual(['?offset=0&limit=50'])
+    await waitFor(() => expect(focused()).toHaveTextContent('Playlist 49'))
+    // the last row is near the end, so exactly one more page is asked for, once
+    await waitFor(() => expect(requests.playlists).toHaveLength(2))
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(requests.playlists).toEqual(['?offset=0&limit=50', '?offset=50&limit=50'])
+    expect(focused()).toHaveTextContent('Playlist 49')
   })
 
   it('does not load again on its own while focus rests on a failed page', async () => {
