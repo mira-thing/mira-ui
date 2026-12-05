@@ -159,6 +159,81 @@ describe('PlaylistPage', () => {
       expect(new URLSearchParams(library.playlist[1]).get('offset')).toBe('50')
     })
 
+    it('asks for one page, not a cascade, when focus waits on the loading row', async () => {
+      const all = makeTracks(400)
+      const offsets: number[] = []
+      let release = () => {}
+      const held = new Promise<void>((resolve) => (release = resolve))
+      server.use(
+        http.get('*/library/playlist', async ({ request }) => {
+          const offset = Number(new URL(request.url).searchParams.get('offset'))
+          offsets.push(offset)
+          if (offset === 50) await held
+          const next = offset + 50
+          return HttpResponse.json({
+            ...mix,
+            track_count: all.length,
+            tracks: all.slice(offset, next),
+            total: all.length,
+            next_offset: next < all.length ? next : null,
+          })
+        }),
+      )
+      setup()
+      await tracksLoaded()
+      // Play and Shuffle come first, so the loading row is 52 steps down
+      turn(52)
+      await waitFor(() =>
+        expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Loading more'),
+      )
+      expect(offsets).toEqual([0, 50])
+
+      release()
+      await waitFor(() => expect(trackRow('Track 50')).toHaveAttribute('aria-selected', 'true'))
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      expect(offsets).toEqual([0, 50])
+    })
+
+    it('lands on the last loaded track when the restored tail key no longer exists', async () => {
+      const { library } = serve(makeTracks(120))
+      setup({ restoreKey: '__more:100' })
+      await waitFor(() => expect(trackRow('Track 49')).toHaveAttribute('aria-selected', 'true'))
+      // the last row is near the end, so exactly one more page is asked for, once
+      await waitFor(() => expect(library.playlist).toHaveLength(2))
+      await new Promise((resolve) => setTimeout(resolve, 150))
+      expect(library.playlist).toHaveLength(2)
+      expect(trackRow('Track 49')).toHaveAttribute('aria-selected', 'true')
+    })
+
+    it('does not load again on its own while focus rests on a failed page', async () => {
+      const all = makeTracks(120)
+      const offsets: number[] = []
+      server.use(
+        http.get('*/library/playlist', ({ request }) => {
+          const offset = Number(new URL(request.url).searchParams.get('offset'))
+          offsets.push(offset)
+          if (offset === 50) return new HttpResponse(null, { status: 500 })
+          return HttpResponse.json({
+            ...mix,
+            track_count: all.length,
+            tracks: all.slice(offset, offset + 50),
+            total: all.length,
+            next_offset: 50,
+          })
+        }),
+      )
+      setup()
+      await tracksLoaded()
+      turn(52)
+      await waitFor(() =>
+        expect(screen.getByRole('option', { selected: true })).toHaveTextContent(
+          "Couldn't load more",
+        ),
+      )
+      await new Promise((resolve) => setTimeout(resolve, 150))
+      expect(offsets).toEqual([0, 50])
+    })
+
     it('dims an unplayable track, which takes focus but opens nothing by knob or tap', async () => {
       serve(makeTracks(3, [1]))
       setup()

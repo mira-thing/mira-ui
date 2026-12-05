@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { usePageActive } from '@/app/pageActive'
 import type { KnobStep } from './knob'
 import { Layer } from './router'
@@ -38,6 +38,8 @@ export interface KnobNav<K extends string> {
   setFocus: (key: K) => void
   /** a tap focuses the item, then selects it */
   itemProps: (key: K) => KnobItemProps
+  /** what a tap on `key` does; the same function for the life of the hook, so memoised rows can hold it */
+  activate: (key: K) => void
 }
 
 interface Focus {
@@ -134,22 +136,28 @@ export function useKnobNav<K extends string>({
     if (seeded) report(focusKey)
   }, [active, focusKey])
 
+  const tap = useRef<(key: K) => void>(() => {})
+  useLayoutEffect(() => {
+    tap.current = (key) => {
+      if (!active) return
+      setFocus(key)
+      if (!disabled?.(key)) onSelect(key)
+    }
+  })
+  const activate = useCallback((key: K) => tap.current(key), [])
+
   return {
     focusKey,
     focusIndex,
     setFocus,
+    activate,
     itemProps: (key) => {
       const focused = key === focusKey
-      const off = disabled?.(key) ?? false
       return {
         focused,
-        disabled: off,
+        disabled: disabled?.(key) ?? false,
         'aria-selected': focused,
-        onClick: () => {
-          if (!active) return
-          setFocus(key)
-          if (!off) onSelect(key)
-        },
+        onClick: () => activate(key),
       }
     },
   }

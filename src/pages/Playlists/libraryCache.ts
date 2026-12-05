@@ -54,3 +54,7 @@ export function libraryErrorText(err: unknown): string {
 export function songCount(count: number): string {
   return `${count.toLocaleString('en-US')} ${count === 1 ? 'song' : 'songs'}`
 }
+
+/** The trailing loading-more row's key; it changes with each page, so focus on it moves on when the page lands. */
+export const moreKey = (nextOffset: number | null) => `__more:${nextOffset ?? 'end'}`
+export const isMoreKey = (key: string) => key.startsWith('__more:')
