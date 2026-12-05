@@ -93,7 +93,10 @@ export function OverlayHost({
         <ReportDialog id={overlays.reportId} onDismiss={() => overlays.close('report')} />
       ) : null}
       {overlays.isOpen('sponsor') ? (
-        <SponsorScreen onClose={() => overlays.close('sponsor')} />
+        <SponsorScreen
+          onClose={() => overlays.close('sponsor')}
+          openedAt={overlays.sponsorOpenedAt() ?? undefined}
+        />
       ) : null}
       {overlays.isOpen('consent') && !busy ? <CheckinConsent onChoose={onChooseConsent} /> : null}
       {overlays.isOpen('updateCard') ? (

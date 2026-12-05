@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { updateSettings } from '@/settings'
 import type { ObserverStatus } from '@/api/types'
 
@@ -18,6 +18,8 @@ export interface UseCheckinConsentParams {
 
 export interface CheckinConsentState {
   choose: (consent: 'granted' | 'denied') => void
+  /** due to ask, blocked or not: the daemon has no answer and this session hasn't given one */
+  pending: boolean
 }
 
 /**
@@ -36,24 +38,26 @@ export function useCheckinConsent(params: UseCheckinConsentParams): CheckinConse
 
   // the daemon takes a moment to report the answer back, and asking twice in
   // that window would be worse than never asking
-  const answeredRef = useRef(false)
+  const [answered, setAnswered] = useState(false)
 
   useEffect(() => {
-    if (open || answeredRef.current) return
+    if (open || answered) return
     if (consent !== 'unset') return
     if (busy || updateCardOpen) return
     if (loading || status == null || status.setting_up === true) return
     onAsk()
-  }, [open, consent, busy, updateCardOpen, loading, status, onAsk])
+  }, [open, answered, consent, busy, updateCardOpen, loading, status, onAsk])
 
   const choose = useCallback(
     (choice: 'granted' | 'denied') => {
-      answeredRef.current = true
+      setAnswered(true)
       updateSettings({ checkinConsent: choice })
       onAnswered()
     },
     [onAnswered],
   )
 
-  return { choose }
+  const pending = (reported ?? consent) === 'unset' && !answered
+
+  return { choose, pending }
 }

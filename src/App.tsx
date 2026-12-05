@@ -278,9 +278,7 @@ function AppContent() {
   const utcOffsetMin = useUtcOffset(realStatus)
 
   useFlashReset(realStatus)
-  useSponsorGate({ status: realStatus, shown: overlays.sponsorShown, onShow: openSponsor })
-
-  const { choose: chooseConsent } = useCheckinConsent({
+  const { choose: chooseConsent, pending: consentPending } = useCheckinConsent({
     status: realStatus,
     loading,
     open: overlays.isOpen('consent'),
@@ -288,6 +286,16 @@ function AppContent() {
     updateCardOpen: overlays.isOpen('updateCard'),
     onAsk: openConsent,
     onAnswered: closeConsent,
+  })
+
+  useSponsorGate({
+    status: realStatus,
+    busy: overlayBusy,
+    consentOpen: overlays.isOpen('consent'),
+    consentPending,
+    updateCardOpen: overlays.isOpen('updateCard'),
+    shown: overlays.sponsorShown,
+    onShow: openSponsor,
   })
 
   const {
