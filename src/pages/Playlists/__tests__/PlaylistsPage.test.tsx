@@ -96,6 +96,67 @@ describe('PlaylistsPage', () => {
     expect(requests.playlists).toHaveLength(3)
   })
 
+  it('asks for one page, not a cascade, when focus waits on the loading row', async () => {
+    const all = makePlaylists(400)
+    const offsets: number[] = []
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    server.use(
+      http.get('*/library/playlists', async ({ request }) => {
+        const offset = Number(new URL(request.url).searchParams.get('offset'))
+        offsets.push(offset)
+        if (offset === 50) await held
+        const next = offset + 50
+        return HttpResponse.json({
+          items: all.slice(offset, next),
+          total: all.length,
+          next_offset: next < all.length ? next : null,
+        })
+      }),
+    )
+    setup()
+    await waitFor(() => expect(focused()).toHaveTextContent('Liked Songs'))
+    turn(50)
+    await waitFor(() => expect(focused()).toHaveTextContent('Loading more'))
+    expect(offsets).toEqual([0, 50])
+
+    release()
+    await waitFor(() => expect(focused()).toHaveTextContent('Playlist 50'))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(offsets).toEqual([0, 50])
+  })
+
+  it('ignores a restored tail key that no longer exists', async () => {
+    const requests = serve(120)
+    setup({ restoreKey: '__more:100' })
+    await waitFor(() => expect(focused()).toHaveTextContent('Liked Songs'))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(requests.playlists).toEqual(['?offset=0&limit=50'])
+  })
+
+  it('does not load again on its own while focus rests on a failed page', async () => {
+    const offsets: number[] = []
+    const all = makePlaylists(120)
+    server.use(
+      http.get('*/library/playlists', ({ request }) => {
+        const offset = Number(new URL(request.url).searchParams.get('offset'))
+        offsets.push(offset)
+        if (offset === 50) return new HttpResponse(null, { status: 500 })
+        return HttpResponse.json({
+          items: all.slice(offset, offset + 50),
+          total: 120,
+          next_offset: 50,
+        })
+      }),
+    )
+    setup()
+    await waitFor(() => expect(focused()).toHaveTextContent('Liked Songs'))
+    turn(50)
+    await waitFor(() => expect(focused()).toHaveTextContent("Couldn't load more"))
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(offsets).toEqual([0, 50])
+  })
+
   it('says so when the library is empty', async () => {
     server.use(
       http.get('*/library/playlists', () =>
