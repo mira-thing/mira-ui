@@ -57,6 +57,26 @@ function scrollTo(top: number) {
   fireEvent.scroll(scroller())
 }
 
+const rowRenders = vi.fn()
+function countedRow(t: Track, state: { focused: boolean; disabled: boolean }) {
+  rowRenders(t.id)
+  return <ListRow title={t.id} {...state} />
+}
+function StableHarness({ sections }: { sections: ListSection<Track>[] }) {
+  const keys = useMemo(() => listKeys(sections, keyOf), [sections])
+  const nav = useKnobNav({ keys, onSelect: () => {} })
+  return (
+    <KnobList
+      sections={sections}
+      keyOf={keyOf}
+      nav={nav}
+      rowHeight={ROW_H}
+      renderRow={countedRow}
+      empty={null}
+    />
+  )
+}
+
 describe('KnobList', () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -213,5 +233,14 @@ describe('KnobList', () => {
     expect(screen.getByText('Nothing queued')).toBeInTheDocument()
     expect(screen.queryByText('Queue')).not.toBeInTheDocument()
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('re-renders only the rows whose focus changed on a knob step', () => {
+    const sections = [{ key: 's', items: tracks('t', 10) }]
+    render(<StableHarness sections={sections} />, { wrapper: withRouter })
+    rowRenders.mockClear()
+    turn(1, 1)
+    expect(focused()).toBe('t1')
+    expect(rowRenders.mock.calls.map(([id]) => id).sort()).toEqual(['t0', 't1'])
   })
 })

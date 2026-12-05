@@ -5,8 +5,8 @@ import { usePagedList } from '@/hooks/pagedCache'
 import { useQueueActions } from '@/hooks/useQueueActions'
 import { useKnobNav } from '@/input/useKnobNav'
 import { useOverlayState } from '@/overlays/overlayContext'
-import { playlistCache, songCount } from '@/pages/Playlists/libraryCache'
-import { LibraryBody, MORE_KEY, MoreRow, RETRY_KEY } from '@/pages/Playlists/LibraryStates'
+import { isMoreKey, moreKey, playlistCache, songCount } from '@/pages/Playlists/libraryCache'
+import { LibraryBody, MoreRow, RETRY_KEY } from '@/pages/Playlists/LibraryStates'
 import libraryStyles from '@/pages/Playlists/LibraryStates.module.scss'
 import { Artwork } from '@/ui/Artwork'
 import { Button } from '@/ui/Button'
@@ -42,7 +42,7 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive }: PlaylistPa
   const queue = useQueueActions()
   const play = useLibraryPlay(deviceActive)
   const list = usePagedList(playlistCache, uri)
-  const { items, loaded, error, meta, failedFirst, hasTail } = list
+  const { items, loaded, error, meta, failedFirst, hasTail, nextOffset } = list
   const [sheetTrack, setSheetTrack] = useState<LibraryTrack | null>(null)
 
   const rows = useMemo<Row[]>(() => {
@@ -52,9 +52,9 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive }: PlaylistPa
       key: track.uid ? `u:${track.uid}` : `i:${i}`,
       track,
     }))
-    if (hasTail) out.push({ kind: 'more', key: MORE_KEY, failed: !!error })
+    if (hasTail) out.push({ kind: 'more', key: moreKey(nextOffset), failed: !!error })
     return out
-  }, [items, hasTail, error])
+  }, [items, hasTail, error, nextOffset])
   const sections = useMemo<ListSection<Row>[]>(() => [{ key: 'tracks', items: rows }], [rows])
   const keys = useMemo(() => {
     if (failedFirst) return ['play', 'shuffle', RETRY_KEY]
@@ -72,17 +72,20 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive }: PlaylistPa
     if (key === 'play' || key === 'shuffle') {
       return play({ uri, shuffle: key === 'shuffle' })
     }
-    if (key === RETRY_KEY || key === MORE_KEY) return list.retry()
+    if (key === RETRY_KEY || isMoreKey(key)) return list.retry()
     const track = tracksByKey.get(key)
     if (!track) return
     nav.setFocusKey(key)
     setSheetTrack(track)
   }
+  // a saved tail key is gone once its page lands; focus the last real row instead of Play
+  const lastKey = items.length ? rows[items.length - 1].key : undefined
   const knob = useKnobNav({
     keys,
+    defaultKey: restoreKey && isMoreKey(restoreKey) ? lastKey : undefined,
     restoreKey,
     onSelect: select,
-    disabled: (key) => (key === MORE_KEY && !error) || tracksByKey.get(key)?.playable === false,
+    disabled: (key) => (isMoreKey(key) && !error) || tracksByKey.get(key)?.playable === false,
     onFocus: nav.setFocusKey,
     enabled: !overlays.busy && sheetTrack === null,
   })
@@ -145,13 +148,7 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive }: PlaylistPa
         rowHeight={LG_ROW_PX}
         className={libraryStyles.listInset}
         onEndReached={list.loadMore}
-        renderRow={(row, { focused, disabled }) =>
-          row.kind === 'more' ? (
-            <MoreRow failed={row.failed} focused={focused} />
-          ) : (
-            <TrackRow track={row.track} focused={focused} disabled={disabled} />
-          )
-        }
+        renderRow={renderRow}
         empty={<EmptyState size="page" icon="playlist" title="This playlist is empty" />}
       />
     </LibraryBody>
@@ -167,6 +164,15 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive }: PlaylistPa
         onAddToQueue={addToQueue}
       />
     </>
+  )
+}
+
+// module-level, so the list's memoised rows see the same function on every render
+function renderRow(row: Row, { focused, disabled }: { focused: boolean; disabled: boolean }) {
+  return row.kind === 'more' ? (
+    <MoreRow failed={row.failed} focused={focused} />
+  ) : (
+    <TrackRow track={row.track} focused={focused} disabled={disabled} />
   )
 }
 
