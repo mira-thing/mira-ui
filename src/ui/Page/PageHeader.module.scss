@@ -28,3 +28,13 @@
   flex: 0 0 auto;
   @include flex-center;
 }
+
+.lg {
+  .title {
+    @include type(headline);
+  }
+
+  .subtitle {
+    @include type(body-lg);
+  }
+}
