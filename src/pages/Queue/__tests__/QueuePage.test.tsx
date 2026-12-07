@@ -37,26 +37,14 @@ const rows = () => screen.queryAllByRole('option')
 const focused = () => rows().find((r) => r.getAttribute('aria-selected') === 'true')
 
 describe('QueuePage', () => {
-  it('shows what is playing over the tracks up next, from the status', () => {
+  it('lists the tracks up next from the status, leaving what plays now to the bar', () => {
     setup({ upNext: [track(1), track(2)] })
 
     expect(screen.getByRole('heading', { name: 'Queue' })).toBeInTheDocument()
-    const playing = screen.getByRole('region', { name: 'Now playing' })
-    expect(playing).toHaveTextContent('Now Song')
-    expect(playing).toHaveTextContent('Now Artist')
-    expect(playing.querySelector('img')).toHaveAttribute('src', 'https://art/now')
-
-    expect(screen.getByText('Up next')).toBeInTheDocument()
+    expect(screen.queryByText('Now Song')).not.toBeInTheDocument()
     expect(screen.getByText('2 up next')).toBeInTheDocument()
     expect(rows().map((r) => r.textContent)).toEqual(['Song 1Artist 1', 'Song 2Artist 2'])
     expect(rows()[0].querySelector('img')).toHaveAttribute('src', 'https://art/1')
-  })
-
-  it('keeps the Up next label out of the scroller, so scrolling never clips it', () => {
-    setup({ upNext: [track(1), track(2)] })
-    const label = screen.getByText('Up next')
-    expect(label.closest('[role="listbox"]')).toBeNull()
-    expect(screen.getByRole('listbox').parentElement).not.toContainElement(label)
   })
 
   it('reads as the next few, not the whole queue, once the daemon caps it', () => {
@@ -72,7 +60,6 @@ describe('QueuePage', () => {
       upNext: [track(2), track(3), track(4)],
     })
 
-    expect(screen.getByRole('region', { name: 'Now playing' })).toHaveTextContent('Song 1')
     expect(rows().map((r) => r.textContent)).toEqual([
       'Song 2Artist 2',
       'Song 3Artist 3',
@@ -97,14 +84,12 @@ describe('QueuePage', () => {
 
   it('says nothing is queued while a track plays alone', () => {
     setup({ upNext: [] })
-    expect(screen.getByRole('region', { name: 'Now playing' })).toBeInTheDocument()
     expect(screen.getAllByText('Nothing queued')).toHaveLength(2)
     expect(rows()).toHaveLength(0)
   })
 
   it('says nothing is playing, and drops a stale queue, when idle', () => {
     setup({ nowPlaying: null, upNext: [track(1)] })
-    expect(screen.queryByRole('region', { name: 'Now playing' })).not.toBeInTheDocument()
     expect(screen.getAllByText('Nothing playing')).toHaveLength(2)
     expect(rows()).toHaveLength(0)
   })

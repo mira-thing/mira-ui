@@ -5,13 +5,10 @@ import { useKnobNav } from '@/input/useKnobNav'
 import { useOverlayState } from '@/overlays/overlayContext'
 import { Artwork } from '@/ui/Artwork'
 import { EmptyState } from '@/ui/EmptyState'
-import { KnobList, LG_ART_PX, LG_ROW_PX, ListRow, SectionHeader } from '@/ui/List'
+import { KnobList, LG_ART_PX, LG_ROW_PX, ListRow } from '@/ui/List'
 import { Page, PageHeader } from '@/ui/Page'
-import { TrackText } from '@/ui/TrackText'
 import { upNextItems, upNextKey, upNextSummary, type UpNextItem } from './upNext'
 import styles from './QueuePage.module.scss'
-
-const NOW_ART_PX = 80
 
 export interface QueuePageProps {
   /** what the player is presenting, or null when nothing plays */
@@ -22,24 +19,6 @@ export interface QueuePageProps {
 
 // rows take focus but do nothing yet
 const ignoreSelect = () => {}
-
-function NowPlaying({ track }: { track: TrackPresentation }) {
-  return (
-    <section className={styles.nowPlaying} aria-label="Now playing">
-      <Artwork
-        src={track.art || undefined}
-        size={NOW_ART_PX}
-        radius="sm"
-        fallback={track.djFallback ? 'dj' : 'none'}
-        crossfade={false}
-      />
-      <div className={styles.nowText}>
-        <span className={styles.overline}>Now playing</span>
-        <TrackText title={track.title} artist={track.artist} size="mini" scroll={false} />
-      </div>
-    </section>
-  )
-}
 
 function UpNextRow({ track }: UpNextItem, { focused }: { focused: boolean }) {
   return (
@@ -69,11 +48,9 @@ export function QueuePage({ nowPlaying, upNext }: QueuePageProps) {
   // an empty list still keeps the knob off the volume
   const nav = useKnobNav({ keys, onSelect: ignoreSelect, enabled: !overlays.busy })
 
+  // now playing is in the bar
   const header = (
-    <>
-      <PageHeader title="Queue" subtitle={nowPlaying ? upNextSummary(upNext) : 'Nothing playing'} />
-      {nowPlaying ? <NowPlaying track={nowPlaying} /> : null}
-    </>
+    <PageHeader title="Queue" subtitle={nowPlaying ? upNextSummary(upNext) : 'Nothing playing'} />
   )
 
   if (!nowPlaying) {
@@ -92,8 +69,6 @@ export function QueuePage({ nowPlaying, upNext }: QueuePageProps) {
   return (
     <Page header={header}>
       <div className={styles.upNext}>
-        {/* outside the scroller, so it never scrolls out from under the header */}
-        {items.length > 0 ? <SectionHeader className={styles.label}>Up next</SectionHeader> : null}
         <KnobList
           className={styles.list}
           sections={sections}
