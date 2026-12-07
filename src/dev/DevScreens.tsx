@@ -96,6 +96,7 @@ const SCREENS: ScreenDef[] = [
   { id: 'clock-time-off', label: 'Clock: time may be off', hint: 'Clock not synced since boot' },
   { id: 'consent', label: 'Consent card', hint: 'First-boot telemetry choice, right after setup' },
   { id: 'update-card', label: 'Update card', hint: 'New release nag on the idle screen' },
+  { id: 'welcome-back', label: 'Welcome back', hint: 'First boot after a reflash kept the data' },
   { id: 'ui-kit', label: 'UI kit', hint: 'Framework primitives' },
   { id: 'playlists', label: 'Playlists page', hint: 'Your library' },
   { id: 'queue', label: 'Queue page', hint: 'Placeholder' },
