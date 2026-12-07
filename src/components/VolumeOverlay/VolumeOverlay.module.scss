@@ -3,7 +3,7 @@
   left: 50%;
   top: 12px;
   transform: translate(-50%, calc(-100% - 24px));
-  z-index: $z-menu;
+  z-index: $z-toast;
 
   display: flex;
   align-items: center;

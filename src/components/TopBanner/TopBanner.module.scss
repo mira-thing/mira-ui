@@ -4,7 +4,7 @@
   left: 50%;
   width: max-content;
   max-width: calc(100% - 24px);
-  z-index: $z-menu;
+  z-index: $z-toast;
 
   transform: translate(-50%, calc(-100% - 24px));
   opacity: 0;
