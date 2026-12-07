@@ -179,7 +179,8 @@ describe('App', () => {
       expect(bar()).toHaveTextContent('Nothing playing')
       const cards = screen.getAllByRole('option').map((o) => o.textContent)
       expect(cards).toEqual([
-        expect.stringContaining('Playlists'),
+        expect.stringContaining('Library'),
+        expect.stringContaining('Recents'),
         expect.stringContaining('Queue'),
         expect.stringContaining('Devices'),
         expect.stringContaining('Bluetooth'),
@@ -296,8 +297,8 @@ describe('App', () => {
 
     it('leaves a deeper page alone when playback starts', async () => {
       const { container } = await renderIdle()
-      fireEvent.click(screen.getByRole('option', { name: /Playlists/ }))
-      const playlists = await screen.findByRole('heading', { name: 'Playlists' })
+      fireEvent.click(screen.getByRole('option', { name: /Library/ }))
+      const playlists = await screen.findByRole('heading', { name: 'Library' })
       await waitFor(() => expect(currentPage(container)).toContainElement(playlists))
 
       pushEvent('observer_track_changed', baseWire)
@@ -370,7 +371,7 @@ describe('App', () => {
           ...libraryHandlers(playlists, { [mix.uri]: makeTracks(3) }, library),
           ...playerHandlers(player),
         )
-        fireEvent.click(screen.getByRole('option', { name: /Playlists/ }))
+        fireEvent.click(screen.getByRole('option', { name: /Library/ }))
         await waitFor(() => expect(currentPage(view.container)).toHaveTextContent('Playlist 2'))
         return view
       }
@@ -385,7 +386,7 @@ describe('App', () => {
         hw.back()
         await waitFor(() =>
           expect(currentPage(container)).toContainElement(
-            screen.getByRole('heading', { name: 'Playlists' }),
+            screen.getByRole('heading', { name: 'Library' }),
           ),
         )
         expect(screen.getByRole('option', { name: /Playlist 2/, selected: true })).toBeVisible()
@@ -502,7 +503,7 @@ describe('App', () => {
       hw.back()
       await waitFor(() =>
         expect(currentPage(container)).toContainElement(
-          screen.getByRole('heading', { name: 'Playlists' }),
+          screen.getByRole('heading', { name: 'Library' }),
         ),
       )
       expect(screen.getByRole('option', { name: /Playlist 2/, selected: true })).toBeVisible()

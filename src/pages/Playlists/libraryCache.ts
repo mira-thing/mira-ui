@@ -1,12 +1,17 @@
 import {
   fetchLibraryContents,
+  fetchLibraryItems,
   fetchPlaylist,
   fetchPlaylists,
+  fetchRecents,
   LibraryError,
   type ContentsKind,
   type LibraryContents,
+  type LibraryItem,
+  type LibraryKind,
   type LibraryPlaylist,
   type LibraryTrack,
+  type RecentTrack,
 } from '@/api/library'
 import { createPagedCache } from '@/hooks/pagedCache'
 
@@ -31,6 +36,13 @@ export const playlistCache = createPagedCache<LibraryTrack, LibraryPlaylist>({
   maxEntries: 8,
 })
 
+/** keyed by kind */
+export const itemsCache = createPagedCache<LibraryItem>({
+  fetchPage: (kind, offset, limit) => fetchLibraryItems(kind as LibraryKind, offset, limit),
+  limit: PAGE,
+  dedupeBy: (i) => i.uri,
+})
+
 /** keyed by `contentsKey` */
 export const contentsCache = createPagedCache<LibraryTrack, LibraryContents>({
   fetchPage: async (key, offset, limit) => {
@@ -43,6 +55,13 @@ export const contentsCache = createPagedCache<LibraryTrack, LibraryContents>({
   maxEntries: 8,
 })
 
+export const RECENTS_KEY = 'recents'
+
+export const recentsCache = createPagedCache<RecentTrack>({
+  fetchPage: (_key, offset, limit) => fetchRecents(offset, limit),
+  limit: PAGE,
+})
+
 export const contentsKey = (kind: ContentsKind, uri: string) => `${kind}|${uri}`
 function splitContentsKey(key: string): [ContentsKind, string] {
   const at = key.indexOf('|')
@@ -53,7 +72,9 @@ function splitContentsKey(key: string): [ContentsKind, string] {
 export function clearLibraryCache(): void {
   playlistsCache.clear()
   playlistCache.clear()
+  itemsCache.clear()
   contentsCache.clear()
+  recentsCache.clear()
 }
 
 /** What to tell the user about a failed library request. */
@@ -80,3 +101,17 @@ export function songCount(count: number): string {
 /** The trailing loading-more row's key; it changes with each page, so focus on it moves on when the page lands. */
 export const moreKey = (nextOffset: number | null) => `__more:${nextOffset ?? 'end'}`
 export const isMoreKey = (key: string) => key.startsWith('__more:')
+
+export type LibraryChip = 'playlists' | LibraryKind | 'recents'
+
+// so back from an album lands on albums
+let libraryChip: LibraryChip = 'playlists'
+
+export function sessionLibraryChip(): LibraryChip {
+  return libraryChip
+}
+
+/** next library open lands on `chip` */
+export function showLibraryChip(chip: LibraryChip): void {
+  libraryChip = chip
+}
