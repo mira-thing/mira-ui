@@ -40,6 +40,7 @@ const FORCED_PAGES: Partial<Record<Exclude<DevForcedScreen, null>, PageRoute>> =
   'ui-kit': { id: 'ui-kit' },
   playlists: { id: 'playlists' },
   queue: { id: 'queue' },
+  settings: { id: 'settings' },
 }
 
 export function forcedPageOf(forced: DevForcedScreen): PageRoute | null {
