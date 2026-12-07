@@ -1,0 +1,141 @@
+$accent-fallback: 205, 210, 220;
+
+.container {
+  @include absolute-fill;
+  @include flex-center;
+  background: $c-ground;
+  z-index: $z-menu;
+  animation: reconnectingFadeIn $dur-slow $ease-standard both;
+}
+
+@keyframes reconnectingFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  @include column;
+  align-items: center;
+  max-width: 600px;
+  padding: 0 $s-7;
+  text-align: center;
+}
+
+.chip {
+  position: relative;
+  @include flex-center;
+  width: 88px;
+  height: 88px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: $text-primary;
+}
+
+// pulses while still trying
+.trying::after {
+  content: '';
+  position: absolute;
+  @include inset-0;
+  border-radius: inherit;
+  border: 2px solid rgba(var(--theme-accent, #{$accent-fallback}), 0.7);
+  animation: reconnectingRing 2s $ease-standard infinite;
+  pointer-events: none;
+}
+
+@keyframes reconnectingRing {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+.title {
+  margin-top: $s-6;
+  font-size: 32px;
+  font-weight: $fw-bold;
+  letter-spacing: -0.02em;
+  color: $text-primary;
+}
+
+.body {
+  margin-top: $s-3;
+  font-size: $fs-xl;
+  line-height: 1.45;
+  color: $text-secondary;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  margin-top: $s-7;
+  @include flex-gap-x($s-4);
+}
+
+// same buttons as welcome back
+%action {
+  position: relative;
+  height: 56px;
+  padding: 0 $s-6;
+  border-radius: $r-pill;
+  font-size: $fs-xl;
+  font-weight: $fw-semibold;
+  transition: transform $dur-base $ease-standard;
+
+  // knob focus
+  &::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    bottom: -6px;
+    left: -6px;
+    border-radius: inherit;
+    border: 1.5px solid rgba(255, 255, 255, 0.4);
+    box-shadow: 0 0 22px rgba(255, 255, 255, 0.14);
+    opacity: 0;
+    transition: opacity 260ms $ease-standard;
+    pointer-events: none;
+  }
+
+  &.focused::after {
+    opacity: 1;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.primary {
+  @extend %action;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(232, 235, 240, 0.9));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 10px 28px rgba(0, 0, 0, 0.35);
+  color: #0b0c0f;
+}
+
+.secondary {
+  @extend %action;
+  @include glass-panel($top: 0.24, $face: 0.13, $lift: 0.2);
+  --surface-tint: rgba(255, 255, 255, 0.03);
+  color: $text-primary;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .container,
+  .trying::after {
+    animation: none;
+  }
+}

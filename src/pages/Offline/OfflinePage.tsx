@@ -14,6 +14,8 @@ export interface OfflinePageProps {
   trouble: BtTroubleHint
   onSetUpOther: () => void
   onPickMethod: (method: OfflineMethod) => void
+  /** last album art, for the background */
+  artUrl?: string | null
 }
 
 /**
@@ -27,16 +29,18 @@ export function OfflinePage({
   trouble,
   onSetUpOther,
   onPickMethod,
+  artUrl,
 }: OfflinePageProps) {
   switch (screen) {
     case 'checking':
-      return <ReconnectingScreen phase="checking" deviceName={deviceName} />
+      return <ReconnectingScreen phase="checking" deviceName={deviceName} artUrl={artUrl} />
     case 'tethering':
       return <NeedsNetwork />
     case 'reconnecting':
       return (
         <ReconnectingScreen
           phase="reconnecting"
+          artUrl={artUrl}
           deviceName={deviceName}
           carriers={carriers}
           trouble={trouble}
