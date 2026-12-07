@@ -1,0 +1,20 @@
+// fallback matches quick access
+$accent-fallback: 205, 210, 220;
+
+// next to the title so the list keeps its height
+.chips {
+  display: flex;
+  @include flex-gap-x($s-2);
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 $s-4;
+  font-size: $fs-lg;
+}
+
+.chipOn {
+  background: rgba(var(--theme-accent, #{$accent-fallback}), 0.18);
+  color: rgb(var(--theme-accent, #{$accent-fallback}));
+  box-shadow: inset 0 0 0 1px rgba(var(--theme-accent, #{$accent-fallback}), 0.38);
+}

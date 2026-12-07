@@ -1,6 +1,6 @@
 import type { IconName } from '@/ui/icons'
 
-export type HomeCardKey = 'playlists' | 'queue' | 'devices' | 'bluetooth' | 'settings'
+export type HomeCardKey = 'playlists' | 'recents' | 'queue' | 'devices' | 'bluetooth' | 'settings'
 
 export interface HomeCard {
   key: HomeCardKey
@@ -18,6 +18,8 @@ export interface HomeCardsInput {
   queueSummary: string
   /** the phone connected over Bluetooth, if any */
   btDeviceName: string | null
+  /** for the Recents card */
+  lastPlayed?: string | null
 }
 
 export function homeCards({
@@ -25,11 +27,23 @@ export function homeCards({
   deviceCount,
   queueSummary,
   btDeviceName,
+  lastPlayed = null,
 }: HomeCardsInput): HomeCard[] {
   const devices =
     deviceName ?? (deviceCount > 0 ? `${deviceCount} available` : 'Open Spotify on your phone')
   return [
-    { key: 'playlists', icon: 'playlist', title: 'Playlists', subtitle: 'Your library' },
+    {
+      key: 'playlists',
+      icon: 'playlist',
+      title: 'Library',
+      subtitle: 'Playlists, albums, artists',
+    },
+    {
+      key: 'recents',
+      icon: 'clock',
+      title: 'Recents',
+      subtitle: lastPlayed ?? 'Recently played',
+    },
     {
       key: 'queue',
       icon: 'queue',

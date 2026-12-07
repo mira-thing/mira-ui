@@ -16,4 +16,8 @@ export const server = setupServer(
   // timer run trips onUnhandledFrame: 'error' with a confusing failure
   http.get('*/settings', () => HttpResponse.json({ v: 1 })),
   http.put('*/settings', () => HttpResponse.json({ ok: true })),
+  // home's recents card
+  http.get('*/library/recents', () =>
+    HttpResponse.json({ tracks: [], total: 0, next_offset: null }),
+  ),
 )
