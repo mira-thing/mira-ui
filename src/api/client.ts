@@ -38,6 +38,7 @@ export function remoteStateToStatus(rs: RemoteStateWire): ObserverStatusActive {
     device_type: rs.DeviceType,
     track_id: trackId,
     track_uri: rs.TrackUri,
+    track_uid: rs.CurrentUid || undefined,
     track_name: rs.TrackName,
     track_artist: rs.TrackArtist,
     track_album: rs.TrackAlbum,

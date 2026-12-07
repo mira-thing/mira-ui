@@ -50,6 +50,7 @@ export interface ObserverStatusActive {
   device_type: string
   track_id: string
   track_uri: string
+  track_uid?: string
   track_name: string
   track_artist: string
   track_album: string
@@ -202,6 +203,7 @@ export interface RemoteStateWire {
   DeviceName: string
   DeviceType: string
   TrackUri: string
+  CurrentUid?: string
   TrackName: string
   TrackArtist: string
   TrackAlbum: string

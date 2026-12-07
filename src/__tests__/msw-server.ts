@@ -11,6 +11,7 @@ export const server = setupServer(
   http.post('*/bluetooth/discover/*', () => HttpResponse.json({})),
   http.post('*/bluetooth/network/*', () => HttpResponse.json({})),
   http.post('*/player/add_to_queue', () => HttpResponse.json({})),
+  http.post('*/player/queue/skip', () => HttpResponse.json({})),
   // the settings store PUTs on a 400ms debounce; without these any test that lets a
   // timer run trips onUnhandledFrame: 'error' with a confusing failure
   http.get('*/settings', () => HttpResponse.json({ v: 1 })),

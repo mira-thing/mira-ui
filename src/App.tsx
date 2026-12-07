@@ -52,7 +52,8 @@ import { PlayerPage } from '@/pages/Player/PlayerPage'
 import { PlaylistPage } from '@/pages/Playlist/PlaylistPage'
 import { PlaylistsPage } from '@/pages/Playlists/PlaylistsPage'
 import { QueuePage } from '@/pages/Queue/QueuePage'
-import { upNextSummary } from '@/pages/Queue/upNext'
+import { queueKeyOf, queueViewSummary, upNextSummary } from '@/pages/Queue/upNext'
+import { useQueueView } from '@/pages/Queue/useQueueView'
 import { UiKitPage } from '@/pages/UiKit/UiKitPage'
 import { artSizeFor } from '@/pages/Player/playerLayout'
 import { usePlayerControls } from '@/hooks/usePlayerControls'
@@ -434,6 +435,10 @@ function AppContent() {
 
   // the player keeps drawing its last status while it leaves, theme included
   const playerStatus = useHeldStatus(savableStatus)
+  // full queue for the home card, only while home is on top
+  const homeQueue = useQueueView(
+    pages.current.id === 'home' && playing && playerStatus ? queueKeyOf(playerStatus) : null,
+  )
   const playerLeft = useDelayedFlag(!playing, LEAVE_FALLBACK_MS)
 
   // playback starting on home brings the player up; from deeper, it waits on home's card
@@ -750,6 +755,7 @@ function AppContent() {
     const shown = playing ? presented : null
     const theme = playerLeft ? null : presented
     const upNext = playing ? (presentedStatus?.next_tracks ?? NO_TRACKS) : NO_TRACKS
+    const liveTrack = playing ? playerStatus : null
 
     const openFromBar = shown ? () => pages.push({ id: 'player' }) : resumeLast
 
@@ -763,7 +769,11 @@ function AppContent() {
               barFocusRequest={barFocusRequest}
               deviceName={playing ? (playerStatus?.device_name ?? null) : null}
               deviceCount={connectDevices.length}
-              queueSummary={upNextSummary(upNext)}
+              queueSummary={
+                homeQueue
+                  ? queueViewSummary([...homeQueue.queued, ...homeQueue.next])
+                  : upNextSummary(upNext)
+              }
               btDeviceName={btConnectedDevice?.name ?? null}
             />
           )
@@ -795,7 +805,13 @@ function AppContent() {
             />
           )
         case 'queue':
-          return <QueuePage nowPlaying={shown} upNext={upNext} />
+          return (
+            <QueuePage
+              nowPlaying={shown}
+              upNext={upNext}
+              queueKey={liveTrack ? queueKeyOf(liveTrack) : null}
+            />
+          )
         case 'ui-kit':
           return DEV_SCREENS_ENABLED ? <UiKitPage /> : null
       }
