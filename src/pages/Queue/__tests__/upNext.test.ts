@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { QueueTrack } from '@/api/types'
-import { upNextItems, upNextSummary } from '../upNext'
+import { queueKeyOf, queueViewSummary, upNextItems, upNextSummary } from '../upNext'
 
 const t = (uri: string): QueueTrack => ({
   uri,
@@ -41,5 +41,27 @@ describe('upNextSummary', () => {
   it('judges a full page on what the daemon sent, narration included', () => {
     expect(upNextSummary([t('spotify:media:dj'), ...tracks(9)])).toBe('9+ up next')
     expect(upNextSummary([t('spotify:media:dj')])).toBe('Nothing queued')
+  })
+})
+
+describe('the full queue', () => {
+  it('keys rows by uid when the daemon gives one', () => {
+    const a = { ...t('spotify:track:a'), uid: 'u1' }
+    const b = { ...t('spotify:track:a'), uid: 'u2' }
+    expect(upNextItems([a, b]).map((i) => i.key)).toEqual(['u:u1', 'u:u2'])
+  })
+
+  it('counts exactly until the daemon cap', () => {
+    expect(queueViewSummary(tracks(12))).toBe('12 up next')
+    expect(queueViewSummary(tracks(80))).toBe('80+ up next')
+  })
+
+  it('keys a refetch on the track, its copy, shuffle and what comes next', () => {
+    const base = { track_uri: 'spotify:track:a', shuffle: false, next_tracks: tracks(2) }
+    const key = queueKeyOf(base)
+    expect(queueKeyOf({ ...base })).toBe(key)
+    expect(queueKeyOf({ ...base, track_uid: 'u2' })).not.toBe(key)
+    expect(queueKeyOf({ ...base, shuffle: true })).not.toBe(key)
+    expect(queueKeyOf({ ...base, next_tracks: tracks(3) })).not.toBe(key)
   })
 })

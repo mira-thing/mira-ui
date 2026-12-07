@@ -1,13 +1,16 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import { skipToQueued } from '@/api/queue'
 import type { QueueTrack } from '@/api/types'
 import type { TrackPresentation } from '@/hooks/useDJNarration'
 import { useKnobNav } from '@/input/useKnobNav'
+import { useNotify } from '@/notify/notifyContext'
 import { useOverlayState } from '@/overlays/overlayContext'
 import { Artwork } from '@/ui/Artwork'
 import { EmptyState } from '@/ui/EmptyState'
 import { KnobList, LG_ART_PX, LG_ROW_PX, ListRow } from '@/ui/List'
 import { Page, PageHeader } from '@/ui/Page'
-import { upNextItems, upNextKey, upNextSummary, type UpNextItem } from './upNext'
+import { queueViewSummary, upNextItems, upNextKey, upNextSummary, type UpNextItem } from './upNext'
+import { useQueueView } from './useQueueView'
 import styles from './QueuePage.module.scss'
 
 export interface QueuePageProps {
@@ -15,10 +18,9 @@ export interface QueuePageProps {
   nowPlaying: TrackPresentation | null
   /** the tracks after the current one, as the daemon reports them; empty when nothing plays */
   upNext: readonly QueueTrack[]
+  /** refetch key for the full queue, upNext alone without it */
+  queueKey?: string | null
 }
-
-// rows take focus but do nothing yet
-const ignoreSelect = () => {}
 
 function UpNextRow({ track }: UpNextItem, { focused }: { focused: boolean }) {
   return (
@@ -34,23 +36,45 @@ function UpNextRow({ track }: UpNextItem, { focused }: { focused: boolean }) {
       }
       title={track.name || 'Unknown track'}
       subtitle={track.artist || undefined}
+      value={track.provider === 'queue' ? 'Queued' : undefined}
       focused={focused}
     />
   )
 }
 
-/** What plays now and the next few tracks after it. Read-only until the daemon can edit it. */
-export function QueuePage({ nowPlaying, upNext }: QueuePageProps) {
+export function QueuePage({ nowPlaying, upNext, queueKey }: QueuePageProps) {
   const overlays = useOverlayState()
-  const items = useMemo(() => upNextItems(upNext), [upNext])
+  const notify = useNotify()
+  const view = useQueueView(nowPlaying ? queueKey : null)
+  // user queued first, then the context
+  const tracks = useMemo(() => (view ? [...view.queued, ...view.next] : upNext), [view, upNext])
+  const items = useMemo(() => upNextItems(tracks), [tracks])
   const sections = useMemo(() => [{ key: 'up-next', items }], [items])
   const keys = useMemo(() => items.map(upNextKey), [items])
+  const byKey = useMemo(() => new Map(items.map((it) => [it.key, it.track])), [items])
+  const jumping = useRef(false)
+
+  const jump = (key: string) => {
+    const track = byKey.get(key)
+    if (!track || jumping.current) return
+    jumping.current = true
+    skipToQueued(track.uri, track.uid)
+      .catch(() => notify("Couldn't skip to that track", { variant: 'error' }))
+      .finally(() => {
+        jumping.current = false
+      })
+  }
   // an empty list still keeps the knob off the volume
-  const nav = useKnobNav({ keys, onSelect: ignoreSelect, enabled: !overlays.busy })
+  const nav = useKnobNav({ keys, onSelect: jump, enabled: !overlays.busy })
 
   // now playing is in the bar
   const header = (
-    <PageHeader title="Queue" subtitle={nowPlaying ? upNextSummary(upNext) : 'Nothing playing'} />
+    <PageHeader
+      title="Queue"
+      subtitle={
+        nowPlaying ? (view ? queueViewSummary(tracks) : upNextSummary(upNext)) : 'Nothing playing'
+      }
+    />
   )
 
   if (!nowPlaying) {
