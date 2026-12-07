@@ -20,19 +20,20 @@ import type { Overlays } from '@/hooks/useOverlays'
 import { NotifyContext } from '@/notify/notifyContext'
 import { OverlayContext } from '@/overlays/overlayContext'
 import { clearLibraryCache } from '@/pages/Playlists/libraryCache'
-import { PlaylistPage } from '../PlaylistPage'
+import { PlaylistPage, type TrackListKind } from '../PlaylistPage'
 import type { PlayingTrack } from '../playingRow'
 
 const mix: LibraryPlaylist = makePlaylists(2)[1]
 
 interface Setup {
+  kind?: TrackListKind
   playlist?: LibraryPlaylist
   restoreKey?: string
   deviceActive?: boolean
   playing?: PlayingTrack | null
 }
 
-function setup({ playlist = mix, restoreKey, deviceActive = true, playing }: Setup = {}) {
+function setup({ kind, playlist = mix, restoreKey, deviceActive = true, playing }: Setup = {}) {
   const nav: Navigation = {
     push: vi.fn(),
     pop: vi.fn(() => true),
@@ -60,6 +61,7 @@ function setup({ playlist = mix, restoreKey, deviceActive = true, playing }: Set
     return (
       <OverlayContext.Provider value={overlays}>
         <PlaylistPage
+          kind={kind}
           uri={playlist.uri}
           name={playlist.name}
           restoreKey={restoreKey}
@@ -478,6 +480,77 @@ describe('PlaylistPage', () => {
         expect(notify).toHaveBeenCalledWith("Couldn't start playback", { variant: 'error' }),
       )
       expect(nav.push).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('albums, artists and shows', () => {
+    const album = {
+      uri: 'spotify:album:0000000000000000000002',
+      name: 'marroW',
+      owner: '',
+      image_url: '',
+      track_count: null,
+    }
+    function serveContents(kind: string, body: object) {
+      server.use(
+        http.get(`*/library/${kind}`, () =>
+          HttpResponse.json({ image_url: '', total: 2, next_offset: null, ...body }),
+        ),
+        ...playerHandlers(),
+      )
+    }
+
+    it('heads an album with its artist and count, and plays from it', async () => {
+      serveContents('album', {
+        uri: album.uri,
+        type: 'album',
+        name: 'marroW',
+        subtitle: 'brakence',
+        tracks: makeTracks(2),
+      })
+      setup({ kind: 'album', playlist: album })
+      await tracksLoaded()
+      expect(screen.getByText('brakence · 2 songs')).toBeInTheDocument()
+      expect(button('Shuffle')).toBeInTheDocument()
+    })
+
+    it('plays a show in order, with no shuffle', async () => {
+      serveContents('show', {
+        uri: 'spotify:show:0000000000000000000003',
+        type: 'show',
+        name: 'Rotten Mango',
+        subtitle: 'Stephanie Soo',
+        tracks: makeTracks(2),
+      })
+      setup({ kind: 'show', playlist: { ...album, uri: 'spotify:show:0000000000000000000003' } })
+      await tracksLoaded()
+      expect(screen.getByText('Stephanie Soo · 2 episodes')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Shuffle' })).toBeNull()
+    })
+
+    it("lists an artist's releases after its top tracks, each opening its album", async () => {
+      serveContents('artist', {
+        uri: 'spotify:artist:0000000000000000000001',
+        type: 'artist',
+        name: 'Linkin Park',
+        subtitle: 'Popular',
+        tracks: makeTracks(2),
+        releases: [
+          { uri: album.uri, type: 'album', name: 'From Zero', subtitle: 'Album', image_url: '' },
+        ],
+      })
+      const { nav } = setup({
+        kind: 'artist',
+        playlist: { ...album, uri: 'spotify:artist:0000000000000000000001' },
+      })
+      await tracksLoaded()
+      const release = screen.getByRole('option', { name: /From Zero/ })
+      expect(screen.getAllByRole('option').at(-1)).toBe(release)
+      fireEvent.click(release)
+      expect(nav.push).toHaveBeenCalledWith({
+        id: 'album',
+        params: { uri: album.uri, name: 'From Zero' },
+      })
     })
   })
 })
