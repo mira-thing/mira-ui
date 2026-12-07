@@ -63,7 +63,8 @@ export function refreshPresetLabels(contextUri: string, contextName: string): vo
 // try to get the human readable label or fall back to a generic one
 function labelFromUri(uri: string): string {
   if (uri === DJ_PLAYLIST_URI) return 'DJ'
-  if (uri.startsWith('spotify:collection')) return 'Liked Songs'
+  // the alias, or our own collection uri while it plays
+  if (/^spotify:(user:[^:]+:)?collection/.test(uri)) return 'Liked Songs'
   if (uri.includes(':playlist:')) return 'Playlist'
   if (uri.includes(':album:')) return 'Album'
   if (uri.includes(':artist:')) return 'Artist'

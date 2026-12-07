@@ -802,6 +802,15 @@ function AppContent() {
               name={entry.params.name}
               restoreKey={entry.focusKey}
               deviceActive={statusActive}
+              playing={
+                liveTrack
+                  ? {
+                      uri: liveTrack.track_uri,
+                      uid: liveTrack.track_uid,
+                      contextUri: liveTrack.context_uri,
+                    }
+                  : null
+              }
             />
           )
         case 'queue':
