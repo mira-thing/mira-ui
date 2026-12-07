@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { useHardwareButtons, type UseHardwareButtonsParams } from '../useHardwareButtons'
+import {
+  BACK_DOUBLE_MS,
+  backClock,
+  useHardwareButtons,
+  type UseHardwareButtonsParams,
+} from '../useHardwareButtons'
 import { activeStatus } from '@/__tests__/fixtures/observer'
 import { hw, withRouter } from '@/__tests__/hardware'
 
@@ -225,5 +230,31 @@ describe('useHardwareButtons knob', () => {
     hw.back()
     expect(p.onBack).toHaveBeenCalledTimes(1)
     expect(p.onPlayPause).not.toHaveBeenCalled()
+  })
+
+  it('takes a quick second Back as the queue, and leaves slower ones as Back', () => {
+    const real = backClock.now
+    let t = 0
+    backClock.now = () => t
+    const press = (at: number) => {
+      t = at
+      act(() => {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      })
+    }
+    const p = params({ onBackDouble: vi.fn() })
+    renderHook(() => useHardwareButtons(p), { wrapper: withRouter })
+
+    press(10_000)
+    press(10_000 + BACK_DOUBLE_MS - 1)
+    expect(p.onBack).toHaveBeenCalledTimes(1)
+    expect(p.onBackDouble).toHaveBeenCalledTimes(1)
+
+    // a third press starts over
+    press(10_100 + BACK_DOUBLE_MS)
+    press(10_100 + 2 * BACK_DOUBLE_MS + 1)
+    expect(p.onBack).toHaveBeenCalledTimes(3)
+    expect(p.onBackDouble).toHaveBeenCalledTimes(1)
+    backClock.now = real
   })
 })

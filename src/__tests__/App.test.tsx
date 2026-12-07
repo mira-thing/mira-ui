@@ -244,6 +244,22 @@ describe('App', () => {
       expect(currentPage(container)).toContainElement(homeHeading())
     })
 
+    it('opens the queue on a double Back from the player, and only from there', async () => {
+      const { container } = await renderIdle()
+      // on home a quick double Back is just Back
+      hw.backTwice()
+      expect(currentPage(container)).toContainElement(homeHeading())
+
+      pushEvent('observer_track_changed', baseWire)
+      await waitFor(() => expect(currentPage(container)).toContainElement(playerView(container)))
+      hw.backTwice()
+      const queue = await screen.findByRole('heading', { name: 'Queue' })
+      await waitFor(() => expect(currentPage(container)).toContainElement(queue))
+
+      hw.back()
+      await waitFor(() => expect(currentPage(container)).toContainElement(homeHeading()))
+    })
+
     it('lands on the bar after Back from the player, so a press goes straight back', async () => {
       const { container } = await renderIdle()
       pushEvent('observer_track_changed', baseWire)
