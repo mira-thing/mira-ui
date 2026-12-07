@@ -178,6 +178,26 @@ describe('useBluetooth WS events', () => {
     expect(result.current.pairing).toBeNull()
   })
 
+  it('tracks clock sync from network_status, unknown until the daemon says', async () => {
+    const { result } = renderHook(() => useBluetooth())
+    expect(result.current.clockSynced).toBeNull()
+
+    await act(async () => {
+      fireEvent({ type: 'network_status', data: { status: 'offline' } })
+    })
+    expect(result.current.clockSynced).toBeNull()
+
+    await act(async () => {
+      fireEvent({ type: 'network_status', data: { status: 'offline', clock_synced: false } })
+    })
+    expect(result.current.clockSynced).toBe(false)
+
+    await act(async () => {
+      fireEvent({ type: 'network_status', data: { status: 'online', clock_synced: true } })
+    })
+    expect(result.current.clockSynced).toBe(true)
+  })
+
   it('does NOT clear lastDevice on a bluetooth/disconnect event', async () => {
     // disconnect is normal, we only forget on explicit remove
     localStorage.setItem(LAST_DEVICE_KEY, 'AA:BB:CC:DD:EE:FF')

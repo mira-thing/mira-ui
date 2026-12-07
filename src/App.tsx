@@ -16,7 +16,8 @@ import { InputRouter } from '@/input/InputRouter'
 import { NavigationContext, type Navigation } from '@/app/navigation'
 import { LEAVE_FALLBACK_MS, PageShell } from '@/app/PageShell'
 import { createRouteBack, RouteBackContext } from '@/app/routeBack'
-import { resolveRoute } from '@/app/routes'
+import { resolveRoute, type Route } from '@/app/routes'
+import { CLOCK_PROLONGED_MS, clockAllowed, clockNotice, clockProblem } from '@/app/clock'
 import { usePages, type PageEntry, type PageId } from '@/app/usePages'
 import {
   DEV_SCREENS_ENABLED,
@@ -149,6 +150,7 @@ function AppContent() {
     carriers,
     pairing: realPairing,
     trouble: btTrouble,
+    clockSynced,
     setDiscoverable,
     hasKnownDevice,
     btConnectedDevice,
@@ -270,10 +272,58 @@ function AppContent() {
 
   const closePowerMenu = useCallback(() => overlays.close('powerMenu'), [overlays])
 
-  const onOpenScreensaver = useCallback(() => {
+  // what's on screen, for the clock
+  const route = forced
+    ? null
+    : resolveRoute({
+        offlineScreen,
+        auth,
+        status,
+        setupProgress,
+        loading,
+        online,
+        reconnecting,
+        playerStartingUp,
+        spotifyStuck,
+        splashOnlineStuck,
+        loadStuck,
+      })
+
+  const problem = clockProblem(route, dropReason)
+  const problemProlonged = useDelayedFlag(
+    problem !== null,
+    CLOCK_PROLONGED_MS,
+    problem ?? undefined,
+  )
+  const clock = {
+    route,
+    openedBy: overlays.screensaverBy,
+    blocked:
+      !!pairing ||
+      overlays.isOpen('consent') ||
+      overlays.isOpen('updateCard') ||
+      overlays.isOpen('sponsor') ||
+      overlays.isOpen('debug') ||
+      overlays.isOpen('report'),
+    trouble: btTrouble,
+    deviceName: topKnownDeviceName,
+    dropReason,
+    prolonged: problemProlonged,
+  }
+  const canOpenClock = clockAllowed({ ...clock, openedBy: 'manual' })
+  const clockFits = clockAllowed(clock)
+
+  const onOpenScreensaver = () => {
+    if (!canOpenClock) return
     closePowerMenu()
     overlays.openScreensaver('manual')
-  }, [closePowerMenu, overlays])
+  }
+
+  // anything that needs an answer beats the clock
+  const screensaverOpen = overlays.isOpen('screensaver')
+  useEffect(() => {
+    if (screensaverOpen && !clockFits) closeScreensaver()
+  }, [screensaverOpen, clockFits, closeScreensaver])
 
   // remembered across boots: the screensaver needs both on a cold start
   const lastArtUrl = useLastArtUrl(realStatus)
@@ -409,21 +459,6 @@ function AppContent() {
     notify,
   })
 
-  const route = forced
-    ? null
-    : resolveRoute({
-        offlineScreen,
-        auth,
-        status,
-        setupProgress,
-        loading,
-        online,
-        reconnecting,
-        playerStartingUp,
-        spotifyStuck,
-        splashOnlineStuck,
-        loadStuck,
-      })
   // home and the player share one shell, so moving between them never remounts it
   const shellShown = route
     ? route.kind === 'idle' || route.kind === 'player'
@@ -520,6 +555,8 @@ function AppContent() {
       trackName={screensaverTrack}
       trackArtist={screensaverArtist}
       utcOffsetMin={utcOffsetMin}
+      notice={screensaverPill ? clockNotice(clock) : null}
+      timeUnsure={clockSynced === false}
       onClose={closeScreensaver}
       onPlayPause={onHardwarePlayPause}
     />
@@ -591,7 +628,21 @@ function AppContent() {
         </div>
       )
     }
-    if (forced === 'screensaver') {
+    if (forced === 'screensaver' || (forced && forced.startsWith('clock-'))) {
+      // real clockNotice text
+      const reconnecting: Route = { kind: 'offline', screen: 'reconnecting' }
+      const devNotice =
+        forced === 'clock-reconnecting' || forced === 'clock-no-internet'
+          ? clockNotice({
+              route: reconnecting,
+              openedBy: 'manual',
+              blocked: false,
+              trouble: null,
+              deviceName: 'Pixel 7',
+              dropReason: null,
+              prolonged: forced === 'clock-no-internet',
+            })
+          : null
       return (
         <div className={styles.app}>
           <Screensaver
@@ -599,6 +650,8 @@ function AppContent() {
             trackName={screensaverTrack || mockStatus.track_name}
             trackArtist={screensaverArtist || mockStatus.track_artist}
             utcOffsetMin={utcOffsetMin}
+            notice={devNotice}
+            timeUnsure={forced === 'clock-time-off'}
             onClose={() => setForced(null)}
             onPlayPause={onHardwarePlayPause}
           />

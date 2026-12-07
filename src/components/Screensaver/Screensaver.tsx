@@ -14,6 +14,10 @@ interface Props {
   utcOffsetMin?: number | null
   trackName?: string | null
   trackArtist?: string | null
+  /** replaces now playing until it clears */
+  notice?: string | null
+  /** not synced since boot */
+  timeUnsure?: boolean
   onClose: () => void
   /** the knob press plays and pauses, ahead of any card left under the screensaver */
   onPlayPause: () => void
@@ -27,6 +31,8 @@ function ScreensaverImpl({
   utcOffsetMin,
   trackName,
   trackArtist,
+  notice,
+  timeUnsure = false,
   onClose,
   onPlayPause,
 }: Props) {
@@ -91,6 +97,7 @@ function ScreensaverImpl({
   const { time, ampm } = clockParts(now)
   const date = dateLabel(now)
   const playing = Boolean(trackName)
+  const withPill = playing || Boolean(notice)
   const thumbUrl = artUrl || shownArt
 
   return (
@@ -109,14 +116,24 @@ function ScreensaverImpl({
         <div className={styles.plain} aria-hidden />
       )}
       <div className={styles.scrim} aria-hidden />
-      <div className={`${styles.content} ${playing ? styles.withPill : ''}`}>
+      <div
+        className={`${styles.content} ${withPill ? styles.withPill : ''} ${timeUnsure ? styles.unsure : ''}`}
+      >
+        {timeUnsure ? <div className={styles.unsureLabel}>Time may be off</div> : null}
         <div className={styles.date}>{date}</div>
         <div className={styles.clock}>
           {time}
           <span className={styles.ampm}>{ampm}</span>
         </div>
       </div>
-      {playing && trackName ? (
+      {notice ? (
+        <div className={styles.nowPlayingDock}>
+          <div className={`${styles.nowPlaying} ${styles.notice}`} role="status">
+            <span className={styles.pulseDot} aria-hidden />
+            <Marquee text={notice} className={styles.nowPlayingTrack} />
+          </div>
+        </div>
+      ) : playing && trackName ? (
         <div className={styles.nowPlayingDock}>
           <div className={`${styles.nowPlaying} ${!thumbUrl ? styles.noThumb : ''}`}>
             {thumbUrl ? (
