@@ -15,4 +15,6 @@ export const server = setupServer(
   // timer run trips onUnhandledFrame: 'error' with a confusing failure
   http.get('*/settings', () => HttpResponse.json({ v: 1 })),
   http.put('*/settings', () => HttpResponse.json({ ok: true })),
+  // no welcome back
+  http.get('*/system/kept', () => HttpResponse.json({ kept: false })),
 )
