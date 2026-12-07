@@ -1,7 +1,10 @@
 import {
+  fetchLibraryContents,
   fetchPlaylist,
   fetchPlaylists,
   LibraryError,
+  type ContentsKind,
+  type LibraryContents,
   type LibraryPlaylist,
   type LibraryTrack,
 } from '@/api/library'
@@ -28,10 +31,29 @@ export const playlistCache = createPagedCache<LibraryTrack, LibraryPlaylist>({
   maxEntries: 8,
 })
 
+/** keyed by `contentsKey` */
+export const contentsCache = createPagedCache<LibraryTrack, LibraryContents>({
+  fetchPage: async (key, offset, limit) => {
+    const [kind, uri] = splitContentsKey(key)
+    const { contents, ...page } = await fetchLibraryContents(kind, uri, offset, limit)
+    return { ...page, meta: contents }
+  },
+  limit: PAGE,
+  dedupeBy: (t) => t.uid || t.uri,
+  maxEntries: 8,
+})
+
+export const contentsKey = (kind: ContentsKind, uri: string) => `${kind}|${uri}`
+function splitContentsKey(key: string): [ContentsKind, string] {
+  const at = key.indexOf('|')
+  return [key.slice(0, at) as ContentsKind, key.slice(at + 1)]
+}
+
 /** Drops everything cached, for tests. */
 export function clearLibraryCache(): void {
   playlistsCache.clear()
   playlistCache.clear()
+  contentsCache.clear()
 }
 
 /** What to tell the user about a failed library request. */
