@@ -2,6 +2,7 @@ import { memo, useState } from 'react'
 import { Layer } from '@/input/router'
 import { useKnobNav } from '@/input/useKnobNav'
 import { accentVar, useTheme } from '@/theme/theme'
+import { MarqueeSync } from '@/ui/TrackText'
 import { MenuGrid, MenuLink, MenuSheet, MenuTile } from './MenuSheet'
 
 interface Props {
@@ -21,10 +22,12 @@ interface Props {
   onOpenDevices: () => void
 
   onOpenSettings: () => void
+  /** back to home from anywhere */
+  onGoHome: () => void
 }
 
-type Item = 'lyrics' | 'karaoke' | 'mic' | 'devices' | 'settings'
-const ITEMS: readonly Item[] = ['lyrics', 'karaoke', 'mic', 'devices', 'settings']
+type Item = 'lyrics' | 'karaoke' | 'mic' | 'home' | 'devices' | 'settings'
+const ITEMS: readonly Item[] = ['lyrics', 'karaoke', 'mic', 'home', 'devices', 'settings']
 
 function MenuImpl({
   open,
@@ -38,12 +41,14 @@ function MenuImpl({
   currentDevice,
   onOpenDevices,
   onOpenSettings,
+  onGoHome,
 }: Props) {
   const theme = useTheme()
   const actions: Record<Item, () => void> = {
     lyrics: onToggleLyrics,
     karaoke: onToggleKaraoke,
     mic: onToggleVoiceMic,
+    home: onGoHome,
     devices: onOpenDevices,
     settings: onOpenSettings,
   }
@@ -63,35 +68,43 @@ function MenuImpl({
 
   return (
     <MenuSheet open={open} onClose={onClose} title="Quick access" style={accentVar(theme)}>
-      <MenuGrid columns={3}>
-        <MenuTile
-          icon="textLines"
-          label="Show lyrics"
-          on={showLyrics}
-          {...nav.itemProps('lyrics')}
-        />
-        <MenuTile icon="lyrics" label="Karaoke" on={karaokeLyrics} {...nav.itemProps('karaoke')} />
-        <MenuTile
-          icon={voiceMic ? 'microphone' : 'microphoneOff'}
-          label="Mic"
-          on={voiceMic}
-          {...nav.itemProps('mic')}
-        />
-      </MenuGrid>
-      <MenuGrid columns={2}>
-        <MenuLink
-          icon="speakerBox"
-          label="Devices"
-          detail={currentDevice ?? 'Switch'}
-          {...nav.itemProps('devices')}
-        />
-        <MenuLink
-          icon="gear"
-          label="Settings"
-          detail="Brightness, pairing & more"
-          {...nav.itemProps('settings')}
-        />
-      </MenuGrid>
+      <MarqueeSync>
+        <MenuGrid columns={3}>
+          <MenuTile
+            icon="textLines"
+            label="Show lyrics"
+            on={showLyrics}
+            {...nav.itemProps('lyrics')}
+          />
+          <MenuTile
+            icon="lyrics"
+            label="Karaoke"
+            on={karaokeLyrics}
+            {...nav.itemProps('karaoke')}
+          />
+          <MenuTile
+            icon={voiceMic ? 'microphone' : 'microphoneOff'}
+            label="Mic"
+            on={voiceMic}
+            {...nav.itemProps('mic')}
+          />
+        </MenuGrid>
+        <MenuGrid columns={3}>
+          <MenuLink icon="home" label="Home" detail="Your library" {...nav.itemProps('home')} />
+          <MenuLink
+            icon="speakerBox"
+            label="Devices"
+            detail={currentDevice ?? 'Switch'}
+            {...nav.itemProps('devices')}
+          />
+          <MenuLink
+            icon="gear"
+            label="Settings"
+            detail="Display, brightness, Bluetooth"
+            {...nav.itemProps('settings')}
+          />
+        </MenuGrid>
+      </MarqueeSync>
     </MenuSheet>
   )
 }
