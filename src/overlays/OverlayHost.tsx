@@ -5,7 +5,6 @@ import { DevicePicker } from '@/components/DevicePicker'
 import { PairingDialog } from '@/components/PairingDialog'
 import { PowerMenu } from '@/components/PowerMenu'
 import { ReportDialog } from '@/components/ReportDialog'
-import { SettingsSheet } from '@/components/SettingsSheet'
 import { SponsorScreen } from '@/components/SponsorScreen'
 import { UpdateCard } from '@/components/UpdateCard'
 import { VolumeOverlay } from '@/components/VolumeOverlay'
@@ -23,8 +22,6 @@ export interface UpdateOfferProps {
 
 export interface OverlayHostProps {
   volumeOverlay: VolumeOverlayState
-  /** the phone owns the volume, so the sheet says so instead of offering a slider */
-  phoneVolume: boolean
   online: boolean | null
   connectDevices: ConnectDevice[]
   onPickDevice: (device: ConnectDevice) => void
@@ -41,7 +38,6 @@ export interface OverlayHostProps {
  */
 export function OverlayHost({
   volumeOverlay,
-  phoneVolume,
   online,
   connectDevices,
   onPickDevice,
@@ -61,15 +57,6 @@ export function OverlayHost({
         onSupport={() => {
           overlays.close('powerMenu')
           overlays.open('sponsor')
-        }}
-      />
-      <SettingsSheet
-        open={overlays.isOpen('settings')}
-        onClose={() => overlays.close('settings')}
-        phoneVolume={phoneVolume}
-        onOpenBluetooth={() => {
-          overlays.close('settings')
-          overlays.open('btMenu')
         }}
       />
       {overlays.isOpen('deviceMenu') ? (

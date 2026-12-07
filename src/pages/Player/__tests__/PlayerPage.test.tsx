@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import type { ReactNode } from 'react'
 import { PlayerPage, type PlayerPageProps } from '../PlayerPage'
 import { OverlayContext } from '@/overlays/overlayContext'
+import { NavigationContext, type Navigation } from '@/app/navigation'
 import { useOverlays } from '@/hooks/useOverlays'
 import { server } from '@/__tests__/msw-server'
 import { activeStatus } from '@/__tests__/fixtures/observer'
@@ -53,9 +54,21 @@ function props(over: Partial<PageProps> = {}): PageProps {
 // the page reads the stack through useOverlayState, which throws outside a
 // provider. a real stack rather than a fake, so "More opens the menu" asserts
 // on the menu actually arriving
+// settings opens as a page
+const nav: Navigation = {
+  push: vi.fn(),
+  pop: vi.fn(() => true),
+  reset: vi.fn(),
+  setFocusKey: vi.fn(),
+}
+
 function Harness({ children }: { children: ReactNode }) {
   const overlays = useOverlays()
-  return <OverlayContext.Provider value={overlays}>{children}</OverlayContext.Provider>
+  return (
+    <OverlayContext.Provider value={overlays}>
+      <NavigationContext.Provider value={nav}>{children}</NavigationContext.Provider>
+    </OverlayContext.Provider>
+  )
 }
 
 // App owns the scene in production
