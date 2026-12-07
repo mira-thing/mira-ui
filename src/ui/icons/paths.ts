@@ -177,6 +177,12 @@ export const ICONS = {
     ['line', { x1: '8', y1: '21', x2: '16', y2: '21' }],
     ['line', { x1: '12', y1: '17', x2: '12', y2: '21' }],
   ),
+  home: mixed24(
+    path('M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z', {
+      ...STROKE_2,
+      strokeLinejoin: 'round',
+    }),
+  ),
   trash: mixed24(path('M6 7h12M9 7V5h6v2M7 7l1 12h8l1-12', { ...STROKE_2, ...ROUND })),
   restart: mixed24(
     path('M19 12a7 7 0 1 1-2.05-4.95', { ...STROKE_2, strokeLinecap: 'round' }),

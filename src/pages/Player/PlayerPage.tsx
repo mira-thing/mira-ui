@@ -213,6 +213,10 @@ export function PlayerPage({
             overlays.close('menu')
             nav.push({ id: 'settings' })
           }}
+          onGoHome={() => {
+            overlays.close('menu')
+            nav.reset()
+          }}
         />
       </div>
     </NarrationContext.Provider>

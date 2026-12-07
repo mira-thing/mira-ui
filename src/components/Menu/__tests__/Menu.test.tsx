@@ -17,6 +17,7 @@ const baseProps = () => ({
   onToggleVoiceMic: vi.fn(),
   onOpenDevices: vi.fn(),
   onOpenSettings: vi.fn(),
+  onGoHome: vi.fn(),
 })
 
 describe('Menu', () => {
@@ -60,6 +61,13 @@ describe('Menu', () => {
     expect(props.onOpenSettings).toHaveBeenCalledTimes(1)
   })
 
+  it('goes home from the Home link', () => {
+    const props = baseProps()
+    render(<Menu {...props} />)
+    fireEvent.click(screen.getByText('Home'))
+    expect(props.onGoHome).toHaveBeenCalledTimes(1)
+  })
+
   describe('with the knob', () => {
     beforeEach(() => vi.useFakeTimers())
     afterEach(() => vi.useRealTimers())
@@ -94,6 +102,8 @@ describe('Menu', () => {
       const { props, volume } = setup()
       expect(focused()).toMatch(/^Show lyrics/)
       turn(3, 1)
+      expect(focused()).toMatch(/^Home/)
+      turn(1, 1)
       expect(focused()).toMatch(/^Devices/)
       hw.press()
       expect(props.onOpenDevices).toHaveBeenCalledTimes(1)
@@ -102,7 +112,7 @@ describe('Menu', () => {
 
     it('starts at the top again on every open', () => {
       const { setOpen } = setup()
-      turn(4, 1)
+      turn(5, 1)
       expect(focused()).toMatch(/^Settings/)
       setOpen(false)
       setOpen(true)
