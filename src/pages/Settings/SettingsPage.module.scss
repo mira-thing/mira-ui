@@ -1,3 +1,6 @@
+// fallback matches quick access
+$accent-fallback: 205, 210, 220;
+
 // room for the focus ring
 .list {
   padding: 4px;
@@ -16,6 +19,11 @@
     color $dur-base $ease-standard;
 }
 
+.chipOn {
+  background: rgba(var(--theme-accent, #{$accent-fallback}), 0.18);
+  color: rgb(var(--theme-accent, #{$accent-fallback}));
+}
+
 // passes the accent down without adding a box
 .themed {
   display: contents;
@@ -29,6 +37,12 @@
   > svg {
     color: $text-tertiary;
   }
+}
+
+.switch {
+  display: inline-flex;
+  margin-right: $s-3;
+  pointer-events: none;
 }
 
 .adjust {

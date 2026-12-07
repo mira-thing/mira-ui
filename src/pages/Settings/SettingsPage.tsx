@@ -2,13 +2,22 @@ import { useMemo, useState } from 'react'
 import { useNavigation } from '@/app/navigation'
 import { useKnobNav } from '@/input/useKnobNav'
 import { useOverlayState } from '@/overlays/overlayContext'
-import { useSettings, type Settings } from '@/settings'
+import { getSettings, updateSettings, useSettings, type Settings } from '@/settings'
 import { accentVar, useTheme } from '@/theme/theme'
+import { Switch } from '@/ui/controls'
 import { Icon, type IconName } from '@/ui/icons'
 import { KnobList, ListRow, type ListSection } from '@/ui/List'
 import { Page, PageHeader } from '@/ui/Page'
 import { AdjustSheet } from './AdjustSheet'
-import { isSlider, ORDER, SLIDERS, type SettingKey, type SliderKey } from './settingsRows'
+import {
+  isSlider,
+  isToggle,
+  ORDER,
+  SLIDERS,
+  TOGGLES,
+  type SettingKey,
+  type SliderKey,
+} from './settingsRows'
 import styles from './SettingsPage.module.scss'
 
 export const SETTINGS_ROW_PX = 88
@@ -17,7 +26,10 @@ interface Row {
   key: SettingKey
   icon: IconName
   label: string
+  detail?: string
   value?: string
+  /** set on toggle rows */
+  on?: boolean
   link?: boolean
   disabled?: boolean
 }
@@ -46,6 +58,10 @@ function buildRows(
       }
       return { key, icon: def.icon, label: def.label, value: def.format(def.read(s)) }
     }
+    if (isToggle(key)) {
+      const def = TOGGLES[key]
+      return { key, icon: def.icon, label: def.label, detail: def.detail, on: def.read(s) }
+    }
     return {
       key,
       icon: 'bluetooth',
@@ -57,6 +73,7 @@ function buildRows(
 }
 
 const rowKey = (row: Row) => row.key
+const noop = () => {}
 
 export function SettingsPage({ restoreKey, phoneVolume, btDeviceName }: SettingsPageProps) {
   const nav = useNavigation()
@@ -76,6 +93,10 @@ export function SettingsPage({ restoreKey, phoneVolume, btDeviceName }: Settings
   const select = (key: SettingKey) => {
     nav.setFocusKey(key)
     if (isSlider(key)) return setAdjusting(key)
+    if (isToggle(key)) {
+      const def = TOGGLES[key]
+      return updateSettings(def.write(!def.read(getSettings())))
+    }
     overlays.open('btMenu')
   }
 
@@ -112,22 +133,34 @@ export function SettingsPage({ restoreKey, phoneVolume, btDeviceName }: Settings
 
 // module level so memoised rows get a stable fn
 function renderRow(row: Row, { focused, disabled }: { focused: boolean; disabled: boolean }) {
+  const toggle = row.on !== undefined
   return (
     <ListRow
       size="lg"
       focused={focused}
       disabled={disabled || row.disabled}
       leading={
-        <span className={styles.chip} aria-hidden>
+        <span className={`${styles.chip} ${row.on ? styles.chipOn : ''}`} aria-hidden>
           <Icon name={row.icon} size={24} />
         </span>
       }
       title={row.label}
+      subtitle={row.detail}
       value={
-        <span className={styles.value}>
-          {row.value}
-          {row.link ? <Icon name="chevronRight" size={20} /> : null}
-        </span>
+        toggle ? undefined : (
+          <span className={styles.value}>
+            {row.value}
+            {row.link ? <Icon name="chevronRight" size={20} /> : null}
+          </span>
+        )
+      }
+      trailing={
+        toggle ? (
+          // the row handles the tap
+          <span className={styles.switch}>
+            <Switch checked={!!row.on} label={row.label} onChange={noop} />
+          </span>
+        ) : undefined
       }
     />
   )
