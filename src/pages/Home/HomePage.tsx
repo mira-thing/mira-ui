@@ -1,79 +1,53 @@
-import { useMemo } from 'react'
+import { useEffect, useEffectEvent, useMemo } from 'react'
 import { useNavigation } from '@/app/navigation'
-import { BRAND_NAME } from '@/brand'
-import type { TrackPresentation } from '@/hooks/useDJNarration'
-import { useKnobNav } from '@/input/useKnobNav'
+import { useKnobNav, type KnobNav } from '@/input/useKnobNav'
 import { useOverlayState } from '@/overlays/overlayContext'
-import { Artwork } from '@/ui/Artwork'
 import { Card, Carousel } from '@/ui/Carousel'
-import { Page, PageHeader } from '@/ui/Page'
-import { HomeClock } from './HomeClock'
+import { Page } from '@/ui/Page'
 import { homeCardKey, homeCards, type HomeCard, type HomeCardKey } from './homeCards'
 import styles from './HomePage.module.scss'
 
-const COVER_PX = 112
-
 export interface HomePageProps {
-  /** what the player is presenting, or null when nothing plays */
-  nowPlaying: TrackPresentation | null
-  /** the daemon is reachable */
-  connected: boolean
   /** the device playing, when one is */
   deviceName: string | null
   deviceCount: number
   /** what the Queue card says is up next */
   queueSummary: string
   btDeviceName: string | null
-  /** resumes playback on the last device */
-  onResume: () => void
-  /** minutes from UTC for the header clock, or null for the browser's own zone */
-  utcOffsetMin: number | null
+  /** opens the player, or resumes when nothing plays */
+  onOpenBar: () => void
+  /** App draws the bar, so it needs to know */
+  onBarFocus: (focused: boolean) => void
+  /** bumped when leaving the player, focuses the bar */
+  barFocusRequest: number
 }
 
-function subtitleFor({ nowPlaying, connected, deviceName }: HomePageProps): string {
-  if (!connected) return 'Reconnecting...'
-  if (!nowPlaying) return 'Nothing playing'
-  return deviceName ? `Playing on ${deviceName}` : 'Playing'
-}
+// the bar is one knob stop before the first card
+type HomeKey = HomeCardKey | 'bar'
 
 /** The root of the page stack: a carousel into everything else, under the player while it plays. */
-export function HomePage(props: HomePageProps) {
-  const {
-    nowPlaying,
-    deviceName,
-    deviceCount,
-    queueSummary,
-    btDeviceName,
-    onResume,
-    utcOffsetMin,
-  } = props
+export function HomePage({
+  deviceName,
+  deviceCount,
+  queueSummary,
+  btDeviceName,
+  onOpenBar,
+  onBarFocus,
+  barFocusRequest,
+}: HomePageProps) {
   const nav = useNavigation()
   const overlays = useOverlayState()
 
-  // App builds `nowPlaying` afresh every render, so the cards key off its fields
-  const { title, artist, art, djFallback } = nowPlaying ?? {}
   const cards = useMemo(
-    () =>
-      homeCards({
-        nowPlaying:
-          title !== undefined && artist !== undefined && art !== undefined
-            ? { title, artist, art, djFallback: !!djFallback }
-            : null,
-        deviceName,
-        deviceCount,
-        queueSummary,
-        btDeviceName,
-      }),
-    [title, artist, art, djFallback, deviceName, deviceCount, queueSummary, btDeviceName],
+    () => homeCards({ deviceName, deviceCount, queueSummary, btDeviceName }),
+    [deviceName, deviceCount, queueSummary, btDeviceName],
   )
-  const keys = useMemo(() => cards.map(homeCardKey), [cards])
+  const keys = useMemo<HomeKey[]>(() => ['bar', ...cards.map(homeCardKey)], [cards])
 
-  const select = (key: HomeCardKey) => {
+  const select = (key: HomeKey) => {
     switch (key) {
-      case 'now-playing':
-        return nav.push({ id: 'player' })
-      case 'resume':
-        return onResume()
+      case 'bar':
+        return onOpenBar()
       case 'playlists':
         return nav.push({ id: 'playlists' })
       case 'queue':
@@ -87,43 +61,43 @@ export function HomePage(props: HomePageProps) {
     }
   }
   // stands down under a sheet, as the player's swipes do, so the knob never moves cards behind it
-  const knob = useKnobNav({ keys, onSelect: select, enabled: !overlays.busy })
+  const knob = useKnobNav<HomeKey>({
+    keys,
+    defaultKey: 'playlists',
+    onSelect: select,
+    enabled: !overlays.busy,
+  })
+  const onBar = knob.focusKey === 'bar'
+  useEffect(() => onBarFocus(onBar), [onBar, onBarFocus])
+  useEffect(() => () => onBarFocus(false), [onBarFocus])
+
+  const focusBar = useEffectEvent(() => knob.setFocus('bar'))
+  useEffect(() => {
+    if (barFocusRequest > 0) focusBar()
+  }, [barFocusRequest])
+
+  // no card focused while on the bar
+  const cardNav: KnobNav<HomeCardKey> = {
+    focusKey: onBar ? undefined : (knob.focusKey as HomeCardKey | undefined),
+    focusIndex: Math.max(0, knob.focusIndex - 1),
+    setFocus: knob.setFocus,
+    itemProps: knob.itemProps,
+    activate: knob.activate,
+  }
 
   const renderCard = (card: HomeCard, { focused }: { focused: boolean }) => (
-    <Card
-      icon={card.icon}
-      media={
-        card.track ? (
-          <Artwork
-            src={card.track.art || undefined}
-            size={COVER_PX}
-            radius="sm"
-            fallback={card.track.djFallback ? 'dj' : 'none'}
-            crossfade={false}
-          />
-        ) : undefined
-      }
-      title={card.title}
-      subtitle={card.subtitle}
-      focused={focused}
-    />
+    <Card icon={card.icon} title={card.title} subtitle={card.subtitle} focused={focused} />
   )
 
   return (
-    <Page
-      className={styles.home}
-      header={
-        <div className={styles.header}>
-          <PageHeader
-            size="lg"
-            title={BRAND_NAME}
-            subtitle={subtitleFor(props)}
-            trailing={<HomeClock utcOffsetMin={utcOffsetMin} />}
-          />
-        </div>
-      }
-    >
-      <Carousel items={cards} keyOf={homeCardKey} nav={knob} renderItem={renderCard} />
+    <Page className={styles.home}>
+      <Carousel
+        label="Home"
+        items={cards}
+        keyOf={homeCardKey}
+        nav={cardNav}
+        renderItem={renderCard}
+      />
     </Page>
   )
 }

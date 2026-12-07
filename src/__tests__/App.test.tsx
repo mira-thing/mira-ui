@@ -45,7 +45,8 @@ function pushEvent(type: string, data: unknown) {
 function currentPage(container: HTMLElement): HTMLElement | null {
   return container.querySelector('.shell > .page:not(.pageInactive):not(.pageCovered)')
 }
-const homeHeading = () => screen.getByRole('heading', { name: 'Mira' })
+const homeHeading = () => screen.getByRole('listbox', { name: 'Home' })
+const bar = () => screen.getByTestId('now-playing-bar')
 const playerView = (container: HTMLElement) => container.querySelector<HTMLElement>('.appPlaying')
 
 function quietPlayerApis() {
@@ -172,13 +173,12 @@ describe('App', () => {
       return view
     }
 
-    it('shows home when nothing is playing, with resume and the five cards', async () => {
+    it('shows home when nothing is playing, with its cards over the bar', async () => {
       await renderIdle()
 
-      expect(screen.getByText('Nothing playing')).toBeInTheDocument()
+      expect(bar()).toHaveTextContent('Nothing playing')
       const cards = screen.getAllByRole('option').map((o) => o.textContent)
       expect(cards).toEqual([
-        expect.stringContaining('Resume'),
         expect.stringContaining('Playlists'),
         expect.stringContaining('Queue'),
         expect.stringContaining('Devices'),
@@ -187,13 +187,15 @@ describe('App', () => {
       ])
     })
 
-    it('resumes the last device from the first card on a knob press', async () => {
+    it('resumes the last device from the bar while nothing plays', async () => {
       const resume = vi.fn(() => HttpResponse.json({}))
       server.use(http.post('*/player/resume_last', resume))
       await renderIdle()
 
-      hw.press()
+      fireEvent.click(within(bar()).getByRole('button', { name: 'Play' }))
       await waitFor(() => expect(resume).toHaveBeenCalledTimes(1))
+      fireEvent.click(within(bar()).getByText('Nothing playing'))
+      await waitFor(() => expect(resume).toHaveBeenCalledTimes(2))
     })
 
     it('pushes the player over home when playback starts, in the same shell', async () => {
@@ -215,10 +217,11 @@ describe('App', () => {
 
       hw.back()
       await waitFor(() => expect(currentPage(container)).toContainElement(homeHeading()))
-      expect(screen.getByText('Playing on Pixel 7')).toBeInTheDocument()
+      expect(bar()).toHaveTextContent('Song')
 
-      fireEvent.click(screen.getAllByRole('option')[0])
+      fireEvent.click(within(bar()).getByText('Song'))
       await waitFor(() => expect(currentPage(container)).toContainElement(playerView(container)))
+      expect(screen.queryByTestId('now-playing-bar')).not.toBeInTheDocument()
     })
 
     it('takes Back on home to the player while a track plays, once per press', async () => {
@@ -241,6 +244,18 @@ describe('App', () => {
       expect(currentPage(container)).toContainElement(homeHeading())
     })
 
+    it('lands on the bar after Back from the player, so a press goes straight back', async () => {
+      const { container } = await renderIdle()
+      pushEvent('observer_track_changed', baseWire)
+      await waitFor(() => expect(currentPage(container)).toContainElement(playerView(container)))
+
+      hw.back()
+      await waitFor(() => expect(currentPage(container)).toContainElement(homeHeading()))
+      await waitFor(() => expect(bar()).toHaveClass('focused'))
+      hw.press()
+      await waitFor(() => expect(currentPage(container)).toContainElement(playerView(container)))
+    })
+
     it('leaves Back on home alone with nothing playing', async () => {
       const { container } = await renderIdle()
       hw.back()
@@ -255,13 +270,13 @@ describe('App', () => {
       await waitFor(() => expect(currentPage(container)).toContainElement(playlists))
 
       pushEvent('observer_track_changed', baseWire)
-      await waitFor(() => expect(screen.getByText('Playing on Pixel 7')).toBeInTheDocument())
+      await waitFor(() => expect(bar()).toHaveTextContent('Song'))
       expect(currentPage(container)).toContainElement(playlists)
       expect(playerView(container)).not.toBeInTheDocument()
 
       hw.back()
       await waitFor(() => expect(currentPage(container)).toContainElement(homeHeading()))
-      expect(screen.getAllByRole('option')[0]).toHaveTextContent('Song')
+      expect(bar()).toHaveTextContent('Song')
     })
 
     it('lands on home once playback stops under the player', async () => {
@@ -293,7 +308,7 @@ describe('App', () => {
       fireEvent.click(screen.getByRole('option', { name: /Queue.*2 up next/ }))
       const queue = await screen.findByRole('heading', { name: 'Queue' })
       await waitFor(() => expect(currentPage(container)).toContainElement(queue))
-      expect(screen.getByRole('region', { name: 'Now playing' })).toHaveTextContent('Song')
+      expect(bar()).toHaveTextContent('Song')
       expect(screen.getByRole('option', { name: /Queued 2/ })).toBeInTheDocument()
 
       pushEvent('observer_state_changed', {
@@ -301,9 +316,7 @@ describe('App', () => {
         TrackName: 'Queued 1',
         NextTracks: [queued(2), queued(3)],
       })
-      await waitFor(() =>
-        expect(screen.getByRole('region', { name: 'Now playing' })).toHaveTextContent('Queued 1'),
-      )
+      await waitFor(() => expect(bar()).toHaveTextContent('Queued 1'))
       const rows = within(currentPage(container)!).getAllByRole('option')
       expect(rows.map((r) => r.textContent)).toEqual(['Queued 2Artist 2', 'Queued 3Artist 3'])
 
