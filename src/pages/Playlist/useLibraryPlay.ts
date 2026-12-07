@@ -8,6 +8,7 @@ export interface LibraryPlayRequest {
   /** the playlist */
   uri: string
   skipToUri?: string
+  skipToUid?: string
   shuffle?: boolean
 }
 
@@ -34,7 +35,11 @@ export function useLibraryPlay(deviceActive: boolean): (req: LibraryPlayRequest)
   }, [])
 
   const run = (req: LibraryPlayRequest) => {
-    void playContext(req.uri, { skipToUri: req.skipToUri, shuffle: req.shuffle }).then(
+    void playContext(req.uri, {
+      skipToUri: req.skipToUri,
+      skipToUid: req.skipToUid,
+      shuffle: req.shuffle,
+    }).then(
       () => {
         if (mounted.current) nav.push({ id: 'player' })
       },

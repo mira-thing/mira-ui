@@ -17,6 +17,8 @@ export type RepeatState = 'off' | 'context' | 'track'
 export interface PlayContextOptions {
   /** the track in the context to start on */
   skipToUri?: string
+  /** picks the copy when a track is in the context twice */
+  skipToUid?: string
   /** omitted keeps the device's current shuffle */
   shuffle?: boolean
 }
@@ -38,6 +40,7 @@ export function useControls() {
       call('POST', '/player/play', {
         uri,
         ...(opts.skipToUri ? { skip_to_uri: opts.skipToUri } : {}),
+        ...(opts.skipToUri && opts.skipToUid ? { skip_to_uid: opts.skipToUid } : {}),
         ...(opts.shuffle !== undefined ? { shuffle: opts.shuffle } : {}),
       }),
     [],

@@ -157,6 +157,21 @@ describe('useControls endpoint dispatch', () => {
 })
 
 describe('useControls playContext', () => {
+  it('sends skip_to_uid with its skip_to_uri, never alone', async () => {
+    const requests = { play: [] as unknown[], queue: [] as unknown[] }
+    server.use(...playerHandlers(requests))
+    const { result } = renderHook(() => useControls())
+    await result.current.playContext('spotify:playlist:a', {
+      skipToUri: 'spotify:track:t',
+      skipToUid: 'u1',
+    })
+    await result.current.playContext('spotify:playlist:a', { skipToUid: 'u1' })
+    expect(requests.play).toEqual([
+      { uri: 'spotify:playlist:a', skip_to_uri: 'spotify:track:t', skip_to_uid: 'u1' },
+      { uri: 'spotify:playlist:a' },
+    ])
+  })
+
   it('sends skip_to_uri and shuffle only when given', async () => {
     const requests = { play: [] as unknown[], queue: [] as unknown[] }
     server.use(...playerHandlers(requests))

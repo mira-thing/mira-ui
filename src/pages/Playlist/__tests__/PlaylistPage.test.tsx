@@ -21,6 +21,7 @@ import { NotifyContext } from '@/notify/notifyContext'
 import { OverlayContext } from '@/overlays/overlayContext'
 import { clearLibraryCache } from '@/pages/Playlists/libraryCache'
 import { PlaylistPage } from '../PlaylistPage'
+import type { PlayingTrack } from '../playingRow'
 
 const mix: LibraryPlaylist = makePlaylists(2)[1]
 
@@ -28,9 +29,10 @@ interface Setup {
   playlist?: LibraryPlaylist
   restoreKey?: string
   deviceActive?: boolean
+  playing?: PlayingTrack | null
 }
 
-function setup({ playlist = mix, restoreKey, deviceActive = true }: Setup = {}) {
+function setup({ playlist = mix, restoreKey, deviceActive = true, playing }: Setup = {}) {
   const nav: Navigation = {
     push: vi.fn(),
     pop: vi.fn(() => true),
@@ -62,6 +64,7 @@ function setup({ playlist = mix, restoreKey, deviceActive = true }: Setup = {}) 
           name={playlist.name}
           restoreKey={restoreKey}
           deviceActive={active}
+          playing={playing}
         />
       </OverlayContext.Provider>
     )
@@ -147,6 +150,20 @@ describe('PlaylistPage', () => {
       await tracksLoaded()
       expect(trackRow('Track 0')).toHaveTextContent('Artist 0')
       expect(trackRow('Track 0')).toHaveTextContent('3:03')
+    })
+
+    it('marks the copy that plays from this playlist, and nothing for another context', async () => {
+      const tracks = makeTracks(3)
+      tracks[2] = { ...tracks[2], uri: tracks[0].uri }
+      serve(tracks)
+      setup({ playing: { uri: tracks[0].uri, uid: 'uid2', contextUri: mix.uri } })
+      await tracksLoaded()
+      const rows = screen.getAllByRole('option')
+      expect(rows.map((r) => r.firstElementChild?.classList.contains('active'))).toEqual([
+        false,
+        false,
+        true,
+      ])
     })
 
     it('pages in more tracks as the knob nears the end', async () => {
@@ -320,7 +337,9 @@ describe('PlaylistPage', () => {
 
       fireEvent.click(button('Play from here'))
       await waitFor(() =>
-        expect(player.play).toEqual([{ uri: mix.uri, skip_to_uri: 'spotify:track:t2' }]),
+        expect(player.play).toEqual([
+          { uri: mix.uri, skip_to_uri: 'spotify:track:t2', skip_to_uid: 'uid2' },
+        ]),
       )
       await waitFor(() => expect(nav.push).toHaveBeenCalledWith({ id: 'player' }))
     })
@@ -383,6 +402,23 @@ describe('PlaylistPage', () => {
       await waitFor(() => expect(player.play[1]).toEqual({ uri: mix.uri, shuffle: true }))
     })
 
+    it('only turns shuffle on for the playlist already playing, so the song keeps going', async () => {
+      const { player } = serve()
+      const shuffle: unknown[] = []
+      server.use(
+        http.post('*/player/shuffle_context', async ({ request }) => {
+          shuffle.push(await request.json())
+          return HttpResponse.json({})
+        }),
+      )
+      const { nav } = setup({ playing: { uri: 'spotify:track:t2', contextUri: mix.uri } })
+      await tracksLoaded()
+      fireEvent.click(button('Shuffle'))
+      await waitFor(() => expect(shuffle).toEqual([{ shuffle_context: true }]))
+      expect(player.play).toEqual([])
+      await waitFor(() => expect(nav.push).toHaveBeenCalledWith({ id: 'player' }))
+    })
+
     it('asks for a device when none is active, then plays once one is', async () => {
       const { player } = serve()
       const { nav, overlays, notify, setDeviceActive } = setup({ deviceActive: false })
@@ -399,7 +435,9 @@ describe('PlaylistPage', () => {
 
       setDeviceActive(true)
       await waitFor(() =>
-        expect(player.play).toEqual([{ uri: mix.uri, skip_to_uri: 'spotify:track:t4' }]),
+        expect(player.play).toEqual([
+          { uri: mix.uri, skip_to_uri: 'spotify:track:t4', skip_to_uid: 'uid4' },
+        ]),
       )
       await waitFor(() => expect(nav.push).toHaveBeenCalledWith({ id: 'player' }))
     })
