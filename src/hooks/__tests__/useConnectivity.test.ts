@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
-import { useConnectivity } from '../useConnectivity'
+import { useConnectivity, WAS_ONLINE_KEY } from '../useConnectivity'
 import type { KnownBluetoothDevice } from '@/api/types'
 
 const bt = vi.hoisted(() => ({
@@ -40,6 +40,7 @@ describe('useConnectivity', () => {
   beforeEach(() => {
     bt.online = null
     bt.devices = null
+    window.localStorage.clear()
   })
 
   it('reports no known devices until the list loads', () => {
@@ -79,5 +80,15 @@ describe('useConnectivity', () => {
     bt.online = null
     rerender()
     expect(result.current.wasOnline).toBe(false)
+  })
+
+  it('remembers being online across a reboot', () => {
+    bt.online = true
+    renderHook(() => useConnectivity()).unmount()
+
+    bt.online = false
+    const { result } = renderHook(() => useConnectivity())
+    expect(result.current.wasOnline).toBe(true)
+    expect(window.localStorage.getItem(WAS_ONLINE_KEY)).toBe('1')
   })
 })
