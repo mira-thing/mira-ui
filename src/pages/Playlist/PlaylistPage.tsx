@@ -7,6 +7,7 @@ import {
   type LibraryPlaylist,
   type LibraryTrack,
 } from '@/api/library'
+import { useBrowsedContext } from '@/app/browsedContext'
 import { useNavigation } from '@/app/navigation'
 import { usePagedList, type PagedCache } from '@/hooks/pagedCache'
 import { useControls } from '@/hooks/useControls'
@@ -112,6 +113,8 @@ export function PlaylistPage({
     kind === 'artist' ? (meta as LibraryContents | null | undefined)?.releases : undefined
   // no shuffle for shows
   const actions = kind === 'show' ? ['play'] : ['play', 'shuffle']
+  // a held preset saves this page
+  useBrowsedContext({ uri, name: meta?.name || name })
   const [sheetTrack, setSheetTrack] = useState<LibraryTrack | null>(null)
 
   // primitives so a new status object doesn't rebuild every row

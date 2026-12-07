@@ -46,6 +46,8 @@ export interface UseHardwareButtonsParams {
   onDJSignal: () => void
   // back button (esc), go back one step, or no-op
   onBack: () => void
+  // what the page on top shows, a held preset saves this over what's playing
+  browsedContext?: () => { uri: string; name: string } | null
   // power button (KeyM): short press opens the power menu
   onTogglePowerMenu: () => void
   // power button double-press: opens the clock screensaver
@@ -89,6 +91,7 @@ export function useHardwareButtons({
   djNarrating,
   onDJSignal,
   onBack,
+  browsedContext,
   onTogglePowerMenu,
   onScreensaver,
   onOpenDebug,
@@ -116,6 +119,7 @@ export function useHardwareButtons({
   statusRef.current = status
   const djRef = useRef({ inSet: inDJSet, narrating: djNarrating, signal: onDJSignal })
   djRef.current = { inSet: inDJSet, narrating: djNarrating, signal: onDJSignal }
+  const readBrowsed = useEffectEvent(() => browsedContext?.() ?? null)
   // effect events, so the button listeners below attach once: their cleanups
   // clear the hold and double-press timers, dropping a press already in progress
   const togglePower = useEffectEvent(() => onTogglePowerMenu())
@@ -241,6 +245,13 @@ export function useHardwareButtons({
     }
 
     const saveCurrentToPreset = (idx: number) => {
+      const browsed = readBrowsed()
+      if (browsed) {
+        const config = presetForContext(browsed.uri, browsed.name, false)
+        setPreset(idx, config)
+        notifyEvent(`Saved "${config.label}" to preset ${idx}`, { variant: 'success' })
+        return
+      }
       const cur = statusRef.current
       if (cur && cur.context_uri) {
         const config = presetForContext(cur.context_uri, cur.context_name, djRef.current.inSet)
