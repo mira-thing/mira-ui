@@ -64,6 +64,7 @@ import { resolveDropReason, useHeldStatus } from '@/hooks/useReconnect'
 import { useSponsorGate } from '@/hooks/useSponsorGate'
 import { useUpdateNotice } from '@/hooks/useUpdateNotice'
 import { useUtcOffset } from '@/hooks/useUtcOffset'
+import { useOfflineClock } from '@/hooks/useOfflineClock'
 import { resumeLastDevice } from '@/api/client'
 import type { ObserverStatus, ObserverStatusActive, QueueTrack } from '@/api/types'
 import { initSettings, useSettings } from '@/settings'
@@ -321,6 +322,13 @@ function AppContent() {
 
   // anything that needs an answer beats the clock
   const screensaverOpen = overlays.isOpen('screensaver')
+  useOfflineClock({
+    enabled: settings.clockWhenOffline,
+    problem,
+    canOpen: canOpenClock,
+    clockOpen: screensaverOpen,
+    onOpen: () => overlays.openScreensaver('manual'),
+  })
   useEffect(() => {
     if (screensaverOpen && !clockFits) closeScreensaver()
   }, [screensaverOpen, clockFits, closeScreensaver])

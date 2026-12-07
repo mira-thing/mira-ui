@@ -5,7 +5,7 @@ import { hw, withRouter } from '@/__tests__/hardware'
 import { NavigationContext, type Navigation } from '@/app/navigation'
 import type { Overlays } from '@/hooks/useOverlays'
 import { OverlayContext } from '@/overlays/overlayContext'
-import { __resetSettings } from '@/settings'
+import { __resetSettings, getSettings } from '@/settings'
 import { SettingsPage, type SettingsPageProps } from '../SettingsPage'
 
 beforeEach(() => {
@@ -44,8 +44,21 @@ describe('SettingsPage', () => {
       'BrightnessAuto',
       'Volume per turn2%',
       'Lyric sync0 ms',
+      'Clock when offlineAfter 10 minutes without a connection',
       'BluetoothPixel 7',
     ])
+  })
+
+  it('flips a toggle on a knob press', () => {
+    vi.useFakeTimers()
+    setup()
+    hw.turnSteps(4, 1, { advance: (ms) => vi.advanceTimersByTime(ms) })
+    expect(row(/Clock when offline/)).toHaveAttribute('aria-selected', 'true')
+    hw.press()
+    expect(getSettings().clockWhenOffline).toBe(true)
+    fireEvent.click(screen.getByRole('switch', { name: 'Clock when offline' }))
+    expect(getSettings().clockWhenOffline).toBe(false)
+    vi.useRealTimers()
   })
 
   it('opens a slider in the adjust sheet, and Bluetooth as its own screen', () => {
