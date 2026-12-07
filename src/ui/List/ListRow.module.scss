@@ -77,16 +77,16 @@
   }
 
   .title {
-    font-size: $fs-2xl;
-    font-weight: $fw-medium;
+    font-size: 24px;
+    font-weight: $fw-semibold;
   }
 
   .subtitle {
-    @include type(body);
+    font-size: $fs-xl;
   }
 
   .value {
-    @include type(body);
+    font-size: $fs-xl;
   }
 }
 
