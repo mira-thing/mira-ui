@@ -13,7 +13,9 @@
   white-space: nowrap;
 }
 
-.animating {
+// synced: the group starts it with data-run
+.animating,
+.synced {
   text-align: left;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 18px, #000);
   -webkit-mask-size: calc(100% + 18px) 100%;
@@ -23,10 +25,15 @@
   mask-size: calc(100% + 18px) 100%;
   mask-repeat: no-repeat;
   mask-position: -18px 0;
+}
+
+.animating,
+.synced[data-run] {
   animation: marquee-fade-left var(--marquee-duration, 12s) ease-in-out infinite;
 }
 
-.animating .maskRight {
+.animating .maskRight,
+.synced .maskRight {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
   -webkit-mask-size: calc(100% + 18px) 100%;
   -webkit-mask-repeat: no-repeat;
@@ -35,10 +42,15 @@
   mask-size: calc(100% + 18px) 100%;
   mask-repeat: no-repeat;
   mask-position: -18px 0;
+}
+
+.animating .maskRight,
+.synced[data-run] .maskRight {
   animation: marquee-fade-right var(--marquee-duration, 12s) ease-in-out infinite;
 }
 
-.animating .inner {
+.animating .inner,
+.synced[data-run] .inner {
   animation: marquee-scroll var(--marquee-duration, 12s) ease-in-out infinite;
   will-change: transform;
 }
