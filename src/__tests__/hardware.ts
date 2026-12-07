@@ -2,6 +2,7 @@ import { createElement, type ReactNode } from 'react'
 import { act } from '@testing-library/react'
 import type { KnobStep } from '@/input/knob'
 import { InputRouter } from '@/input/InputRouter'
+import { BACK_DOUBLE_MS, backClock } from '@/hooks/useHardwareButtons'
 
 const KNOB_DELTA = 60
 
@@ -15,6 +16,13 @@ function fire<E extends Event>(event: E): E {
     document.body.dispatchEvent(event)
   })
   return event
+}
+
+// spaced out so single backs never read as a double
+let backTime = 0
+function backAt(t: number): KeyboardEvent {
+  backClock.now = () => t
+  return key('Escape')
 }
 
 function key(k: string): KeyboardEvent {
@@ -40,7 +48,12 @@ export const hw = {
     }
   },
   press: (): KeyboardEvent => key('Enter'),
-  back: (): KeyboardEvent => key('Escape'),
+  back: (): KeyboardEvent => backAt((backTime += 10 * BACK_DOUBLE_MS)),
+  /** two Backs inside the double-press window */
+  backTwice: (): void => {
+    backAt((backTime += 10 * BACK_DOUBLE_MS))
+    backAt(backTime + BACK_DOUBLE_MS / 2)
+  },
 }
 
 /** `wrapper` for render/renderHook, so knob scopes have a router to register with. */

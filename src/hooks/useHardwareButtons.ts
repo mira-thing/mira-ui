@@ -46,6 +46,8 @@ export interface UseHardwareButtonsParams {
   onDJSignal: () => void
   // back button (esc), go back one step, or no-op
   onBack: () => void
+  // double back
+  onBackDouble?: () => void
   // power button (KeyM): short press opens the power menu
   onTogglePowerMenu: () => void
   // power button double-press: opens the clock screensaver
@@ -55,6 +57,12 @@ export interface UseHardwareButtonsParams {
   // top banner message for playlist msgs
   notify: NotifyFn
 }
+
+// same window as the power double press
+export const BACK_DOUBLE_MS = 350
+
+/** swappable for tests */
+export const backClock = { now: () => performance.now() }
 
 // hold a preset this long to save the current context
 const PRESET_HOLD_MS = 2000
@@ -89,6 +97,7 @@ export function useHardwareButtons({
   djNarrating,
   onDJSignal,
   onBack,
+  onBackDouble,
   onTogglePowerMenu,
   onScreensaver,
   onOpenDebug,
@@ -209,18 +218,28 @@ export function useHardwareButtons({
     },
   })
 
-  // back (Escape) is go back
+  // back fires right away, a second one in the window opens the queue
+  const backAt = useRef(Number.NEGATIVE_INFINITY)
+  const back = useEffectEvent(() => onBack())
+  const backDouble = useEffectEvent(() => onBackDouble?.())
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        // a held Back steps once, or Home and the player would trade places at the repeat rate
-        if (!e.repeat) onBack()
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      // ignore key repeat or home and the player flip back and forth
+      if (e.repeat) return
+      const now = backClock.now()
+      if (now - backAt.current < BACK_DOUBLE_MS) {
+        backAt.current = Number.NEGATIVE_INFINITY
+        backDouble()
+        return
       }
+      backAt.current = now
+      back()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onBack])
+  }, [])
 
   // preset buttons
   // short press = play the assigned context
