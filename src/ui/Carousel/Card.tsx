@@ -19,7 +19,7 @@ export interface CardProps {
 export function Card({ icon, media, title, subtitle, focused, onSelect }: CardProps) {
   return (
     <Surface variant="card" focused={focused} className={styles.card} onClick={onSelect}>
-      {media ?? (icon ? <IconTile icon={icon} /> : null)}
+      {media ?? (icon ? <IconTile icon={icon} size="lg" /> : null)}
       <div className={styles.text}>
         <div className={styles.title}>{title}</div>
         {subtitle ? <div className={styles.subtitle}>{subtitle}</div> : null}
