@@ -11,6 +11,7 @@ import { ReconnectingScreen } from '@/components/ReconnectingScreen'
 import { Screensaver } from '@/components/Screensaver'
 import { SponsorScreen } from '@/components/SponsorScreen'
 import { UpdateCard } from '@/components/UpdateCard'
+import { WelcomeBack } from '@/components/WelcomeBack'
 import { DebugScreen } from '@/components/DebugScreen'
 import { InputRouter } from '@/input/InputRouter'
 import { NavigationContext, type Navigation } from '@/app/navigation'
@@ -65,6 +66,7 @@ import { useSponsorGate } from '@/hooks/useSponsorGate'
 import { useUpdateNotice } from '@/hooks/useUpdateNotice'
 import { useUtcOffset } from '@/hooks/useUtcOffset'
 import { useOfflineClock } from '@/hooks/useOfflineClock'
+import { useWelcomeBack } from '@/hooks/useWelcomeBack'
 import { resumeLastDevice } from '@/api/client'
 import type { ObserverStatus, ObserverStatusActive, QueueTrack } from '@/api/types'
 import { initSettings, useSettings } from '@/settings'
@@ -115,10 +117,24 @@ export default function App() {
   )
   const overlays = useOverlays({ forcedOpen, onClosed: onOverlayClosed })
 
+  // outside the pages so it animates in once
+  const welcome = useWelcomeBack()
+  // no status yet, so this is what played before the flash
+  const lastArtUrl = useLastArtUrl(null)
+  const forcedWelcome = forced === 'welcome-back'
+  const showWelcome = welcome.show || forcedWelcome
+
   return (
     <OverlayContext.Provider value={overlays}>
       <InputRouter>
-        <AppContent />
+        <AppContent welcomeUp={showWelcome} />
+        {showWelcome ? (
+          <WelcomeBack
+            artUrl={lastArtUrl}
+            onContinue={forcedWelcome ? () => setForced(null) : welcome.onContinue}
+            onStartFresh={forcedWelcome ? async () => {} : welcome.onStartFresh}
+          />
+        ) : null}
       </InputRouter>
     </OverlayContext.Provider>
   )
@@ -127,7 +143,7 @@ export default function App() {
 // the player's first raster outlasts most of a fade-in, so it slides in already opaque
 const SLIDE_IN_PAGES: readonly PageId[] = ['player']
 
-function AppContent() {
+function AppContent({ welcomeUp }: { welcomeUp: boolean }) {
   const auth = useAuth()
   const {
     status: realStatus,
@@ -241,7 +257,9 @@ function AppContent() {
     forced === 'pairing' ? { address: 'AB:CD:EF:01:23:45', passkey: '123456' } : realPairing
 
   // an overlay owns the screen, or something that is not an overlay does
-  const overlayBusy = overlays.busy || !!forced || auth.required || reconnecting || !!pairing
+  // welcome back blocks everything under it
+  const overlayBusy =
+    overlays.busy || welcomeUp || !!forced || auth.required || reconnecting || !!pairing
 
   const openConsent = useCallback(() => openOverlay('consent'), [openOverlay])
   const openSponsor = useCallback(() => openOverlay('sponsor'), [openOverlay])
@@ -300,6 +318,7 @@ function AppContent() {
     route,
     openedBy: overlays.screensaverBy,
     blocked:
+      welcomeUp ||
       !!pairing ||
       overlays.isOpen('consent') ||
       overlays.isOpen('updateCard') ||

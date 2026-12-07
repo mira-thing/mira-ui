@@ -34,6 +34,7 @@ export type DevForcedScreen =
   | 'clock-time-off'
   | 'consent'
   | 'update-card'
+  | 'welcome-back'
   | 'ui-kit'
   | 'playlists'
   | 'queue'
