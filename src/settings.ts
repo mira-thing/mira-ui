@@ -16,6 +16,8 @@ export interface Settings {
   uiScalePct: number
   presets: Record<number, PresetConfig>
   checkinConsent: '' | 'granted' | 'denied'
+  /** opens the clock after ten minutes offline */
+  clockWhenOffline: boolean
 }
 
 export const VOLUME_STEP_MIN = 1
@@ -42,6 +44,7 @@ const DEFAULTS: Settings = {
   uiScalePct: UI_SCALE_DEFAULT,
   presets: {},
   checkinConsent: '',
+  clockWhenOffline: false,
 }
 
 function clamp(n: number, lo: number, hi: number): number {
@@ -79,6 +82,7 @@ function coerce(partial: Partial<Settings> | null | undefined): Settings {
       partial?.checkinConsent === 'granted' || partial?.checkinConsent === 'denied'
         ? partial.checkinConsent
         : DEFAULTS.checkinConsent,
+    clockWhenOffline: partial?.clockWhenOffline ?? DEFAULTS.clockWhenOffline,
   }
 }
 

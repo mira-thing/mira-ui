@@ -237,6 +237,10 @@ export const ICONS = {
       strokeLinecap: 'round',
     }),
   ),
+  clock: mixed24(
+    ['circle', { cx: '12', cy: '12', r: '9', ...STROKE_2 }],
+    path('M12 7v5l3 2', { ...STROKE_2, strokeLinecap: 'round', strokeLinejoin: 'round' }),
+  ),
   sun: mixed24(
     ['circle', { cx: '12', cy: '12', r: '4', ...STROKE_2 }],
     path(
