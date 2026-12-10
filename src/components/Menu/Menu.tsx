@@ -68,7 +68,7 @@ function MenuImpl({
 
   return (
     <MenuSheet open={open} onClose={onClose} title="Quick access" style={accentVar(theme)}>
-      <MarqueeSync>
+      <MarqueeSync paused={!open}>
         <MenuGrid columns={3}>
           <MenuTile
             icon="textLines"
