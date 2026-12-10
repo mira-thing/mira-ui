@@ -61,6 +61,13 @@
   animation-play-state: var(--player-marquee-state, running);
 }
 
+// the group sets data-paused; [data-run] keeps it above the animation shorthands
+.synced[data-run][data-paused],
+.synced[data-run][data-paused] .maskRight,
+.synced[data-run][data-paused] .inner {
+  animation-play-state: paused;
+}
+
 @keyframes marquee-scroll {
   0%,
   12% {

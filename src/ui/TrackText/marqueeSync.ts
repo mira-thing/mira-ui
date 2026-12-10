@@ -30,10 +30,19 @@ export function sharedCycleMs(overflows: readonly number[]): number {
   return Math.max(MARQUEE_MIN_CYCLE_MS, ms)
 }
 
+const setPausedAttr = (wrap: HTMLElement, paused: boolean) => {
+  if (paused) wrap.setAttribute('data-paused', '')
+  else wrap.removeAttribute('data-paused')
+}
+
 /** one duration, one start frame, so they all slide and land together */
-export function createGroup(): MarqueeGroup & { stop: () => void } {
+export function createGroup(opts: { paused?: boolean } = {}): MarqueeGroup & {
+  stop: () => void
+  setPaused: (paused: boolean) => void
+} {
   const members = new Map<number, Member>()
   let frame = 0
+  let paused = opts.paused ?? false
 
   const start = () => {
     frame = 0
@@ -60,18 +69,28 @@ export function createGroup(): MarqueeGroup & { stop: () => void } {
   return {
     set(id, member) {
       members.set(id, member)
+      setPausedAttr(member.els.wrap, paused)
       schedule()
+    },
+    setPaused(next) {
+      if (next === paused) return
+      paused = next
+      for (const { els } of members.values()) setPausedAttr(els.wrap, paused)
     },
     remove(id) {
       const gone = members.get(id)
       gone?.els.wrap.removeAttribute('data-run')
+      gone?.els.wrap.removeAttribute('data-paused')
       members.delete(id)
       schedule()
     },
     stop() {
       if (frame) window.cancelAnimationFrame(frame)
       frame = 0
-      for (const { els } of members.values()) els.wrap.removeAttribute('data-run')
+      for (const { els } of members.values()) {
+        els.wrap.removeAttribute('data-run')
+        els.wrap.removeAttribute('data-paused')
+      }
     },
   }
 }

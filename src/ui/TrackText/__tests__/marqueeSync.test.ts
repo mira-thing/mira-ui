@@ -66,4 +66,42 @@ describe('marquee sync', () => {
     expect(a.hasAttribute('data-run')).toBe(true)
     return Promise.resolve().then(() => expect(restarts).toEqual(['data-run', 'data-run']))
   })
+
+  it('pauses and resumes every member together without reading layout', () => {
+    const f = frames()
+    const group = createGroup()
+    const a = wrap()
+    const b = wrap()
+    group.set(1, { overflow: 60, els: { wrap: a } })
+    group.set(2, { overflow: 240, els: { wrap: b } })
+    f.run()
+
+    const reads = [
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get'),
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get'),
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get'),
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect'),
+    ]
+    group.setPaused(true)
+    for (const el of [a, b]) {
+      expect(el.hasAttribute('data-paused')).toBe(true)
+      expect(el.hasAttribute('data-run')).toBe(true)
+    }
+    expect(f.queue).toHaveLength(0)
+    for (const read of reads) expect(read).not.toHaveBeenCalled()
+
+    group.setPaused(false)
+    expect(a.hasAttribute('data-paused') || b.hasAttribute('data-paused')).toBe(false)
+    expect(a.hasAttribute('data-run') && b.hasAttribute('data-run')).toBe(true)
+  })
+
+  it('a member joining while paused starts paused', () => {
+    const f = frames()
+    const group = createGroup({ paused: true })
+    const a = wrap()
+    group.set(1, { overflow: 60, els: { wrap: a } })
+    f.run()
+    expect(a.hasAttribute('data-run')).toBe(true)
+    expect(a.hasAttribute('data-paused')).toBe(true)
+  })
 })

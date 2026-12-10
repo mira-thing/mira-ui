@@ -68,6 +68,38 @@ describe('Menu', () => {
     expect(props.onGoHome).toHaveBeenCalledTimes(1)
   })
 
+  describe('link marquees', () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    it('pauses the link marquees while closed and runs them while open', () => {
+      const queue: FrameRequestCallback[] = []
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => queue.push(cb))
+      // every detail's text (dir="auto") is wider than its wrap
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.hasAttribute('dir') ? 300 : 100
+      })
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100)
+      const flush = () => act(() => queue.splice(0).forEach((cb) => cb(0)))
+      const wraps = () => [...document.querySelectorAll('.synced')]
+
+      const props = baseProps()
+      const { rerender } = render(<Menu {...props} open={false} />)
+      flush()
+      expect(wraps()).toHaveLength(3)
+      expect(wraps().every((w) => w.hasAttribute('data-run'))).toBe(true)
+      expect(wraps().every((w) => w.hasAttribute('data-paused'))).toBe(true)
+
+      rerender(<Menu {...props} open={true} />)
+      expect(wraps().every((w) => w.hasAttribute('data-run'))).toBe(true)
+      expect(wraps().some((w) => w.hasAttribute('data-paused'))).toBe(false)
+
+      rerender(<Menu {...props} open={false} />)
+      expect(wraps().every((w) => w.hasAttribute('data-paused'))).toBe(true)
+    })
+  })
+
   describe('with the knob', () => {
     beforeEach(() => vi.useFakeTimers())
     afterEach(() => vi.useRealTimers())
