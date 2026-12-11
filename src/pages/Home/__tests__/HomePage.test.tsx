@@ -40,6 +40,17 @@ function setup(over: Partial<HomePageProps> = {}, { busy = false } = {}) {
 
 const card = (name: RegExp) => screen.getByRole('option', { name })
 
+// a 250px drag left on the carousel
+function swipeLeft() {
+  const viewport = screen.getByRole('listbox').parentElement!
+  const at = (x: number) => ({ identifier: 0, clientX: x, clientY: 100 })
+  fireEvent.touchStart(viewport, { touches: [at(500)], changedTouches: [at(500)] })
+  for (const x of [375, 250]) {
+    fireEvent.touchMove(viewport, { touches: [at(x)], changedTouches: [at(x)] })
+  }
+  fireEvent.touchEnd(viewport, { touches: [], changedTouches: [at(250)] })
+}
+
 describe('homeCards', () => {
   const input: HomeCardsInput = {
     deviceName: null,
@@ -81,6 +92,29 @@ describe('HomePage', () => {
     expect(selected).toHaveLength(0)
     hw.press()
     expect(props.onOpenBar).toHaveBeenCalledTimes(1)
+  })
+
+  it('focuses a card on a swipe from the bar', () => {
+    const { props } = setup()
+    hw.turn(-1)
+    expect(props.onBarFocus).toHaveBeenLastCalledWith(true)
+    expect(screen.queryAllByRole('option', { selected: true })).toHaveLength(0)
+
+    swipeLeft()
+
+    expect(card(/Playlists/)).toHaveAttribute('aria-selected', 'true')
+    expect(props.onBarFocus).toHaveBeenLastCalledWith(false)
+  })
+
+  it('focuses a card on a swipe from the bar reached on leaving the player', () => {
+    const { props, view } = setup()
+    view.rerender(<HomePage {...props} barFocusRequest={1} />)
+    expect(props.onBarFocus).toHaveBeenLastCalledWith(true)
+
+    swipeLeft()
+
+    expect(card(/Playlists/)).toHaveAttribute('aria-selected', 'true')
+    expect(props.onBarFocus).toHaveBeenLastCalledWith(false)
   })
 
   it('lands on the bar when asked, as on leaving the player', () => {

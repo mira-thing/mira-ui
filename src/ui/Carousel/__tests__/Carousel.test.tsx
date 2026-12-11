@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hw, REVERSAL_GAP_MS, withRouter } from '@/__tests__/hardware'
 import type { KnobStep } from '@/input/knob'
-import { useKnobNav } from '@/input/useKnobNav'
+import { useKnobNav, type KnobNav } from '@/input/useKnobNav'
 import { Carousel, trackOffset } from '..'
 import { restOffsets, rubberBand, swipeTarget } from '../carouselMath'
 
@@ -36,6 +36,28 @@ function Harness({ onSelect = () => {} }: { onSelect?: (key: string) => void }) 
       renderItem={(k, { focused }) => <span data-focused={String(focused)}>{k}</span>}
     />
   )
+}
+
+// HomePage's mapping: the bar is a knob stop before the first item, with no item focused on it
+function BarHarness({
+  items = KEYS,
+  setFocus,
+}: {
+  items?: readonly string[]
+  setFocus: (key: string) => void
+}) {
+  const knob = useKnobNav({ keys: ['bar', ...items], defaultKey: 'bar', onSelect: () => {} })
+  const onBar = knob.focusKey === 'bar'
+  const nav: KnobNav<string> = {
+    ...knob,
+    focusKey: onBar ? undefined : knob.focusKey,
+    focusIndex: Math.max(0, knob.focusIndex - 1),
+    setFocus: (key) => {
+      setFocus(key)
+      knob.setFocus(key)
+    },
+  }
+  return <Carousel items={items} keyOf={(k) => k} nav={nav} leadPx={LEAD} renderItem={(k) => k} />
 }
 
 const track = () => screen.getByRole('listbox')
@@ -376,6 +398,89 @@ describe('Carousel', () => {
       fireEvent.pointerUp(viewport(), { ...mouse, button: 2, clientX: 250, clientY: 100 })
       expect(options()[0]).toHaveClass('focused')
       expect(track().style.transform).toBe('translate3d(0px, 0px, 0px)')
+    })
+  })
+
+  describe('with nothing focused', () => {
+    const viewport = () => track().parentElement!
+    const point = (x: number) => ({ identifier: 0, clientX: x, clientY: 100 })
+    function drag(fromX: number, toX: number) {
+      fireEvent.touchStart(viewport(), { touches: [point(fromX)], changedTouches: [point(fromX)] })
+      for (const x of [fromX + (toX - fromX) / 2, toX]) {
+        fireEvent.touchMove(viewport(), { touches: [point(x)], changedTouches: [point(x)] })
+      }
+      fireEvent.touchEnd(viewport(), { touches: [], changedTouches: [point(toX)] })
+    }
+    const mouse = { pointerId: 7, pointerType: 'mouse', button: 0 }
+    function mouseDrag(fromX: number, toX: number) {
+      fireEvent.pointerDown(viewport(), { ...mouse, clientX: fromX, clientY: 100, buttons: 1 })
+      for (const x of [fromX + (toX - fromX) / 2, toX]) {
+        fireEvent.pointerMove(viewport(), { ...mouse, clientX: x, clientY: 100, buttons: 1 })
+      }
+      fireEvent.pointerUp(viewport(), { ...mouse, clientX: toX, clientY: 100 })
+    }
+    beforeEach(() => {
+      Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', {
+        value: vi.fn(),
+        configurable: true,
+      })
+    })
+    afterEach(() => {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).setPointerCapture
+    })
+
+    it('starts with no item focused', () => {
+      render(<BarHarness setFocus={vi.fn()} />, { wrapper: withRouter })
+
+      expect(options().filter((o) => o.classList.contains('focused'))).toHaveLength(0)
+    })
+
+    it('focuses the card a left swipe is let go nearest, from the parked card', () => {
+      const setFocus = vi.fn()
+      render(<BarHarness setFocus={setFocus} />, { wrapper: withRouter })
+
+      drag(500, 250)
+      expect(setFocus).toHaveBeenCalledWith('b')
+      expect(options()[1]).toHaveClass('focused')
+      expect(track().style.transform).toBe('translate3d(-212px, 0px, 0px)')
+    })
+
+    it('lands a short flick on the parked card, without skipping it', () => {
+      const setFocus = vi.fn()
+      render(<BarHarness setFocus={setFocus} />, { wrapper: withRouter })
+
+      drag(500, 440)
+      expect(setFocus).toHaveBeenCalledWith('a')
+      expect(options()[0]).toHaveClass('focused')
+      expect(options()[1]).not.toHaveClass('focused')
+    })
+
+    it('focuses the first card on a right swipe, staying parked', () => {
+      const setFocus = vi.fn()
+      render(<BarHarness setFocus={setFocus} />, { wrapper: withRouter })
+
+      drag(300, 400)
+      expect(setFocus).toHaveBeenCalledWith('a')
+      expect(options()[0]).toHaveClass('focused')
+      expect(track().style.transform).toBe('translate3d(0px, 0px, 0px)')
+    })
+
+    it('does the same for a mouse drag', () => {
+      const setFocus = vi.fn()
+      render(<BarHarness setFocus={setFocus} />, { wrapper: withRouter })
+
+      mouseDrag(500, 250)
+      expect(setFocus).toHaveBeenCalledWith('b')
+      expect(options()[1]).toHaveClass('focused')
+    })
+
+    it('does nothing, and throws nothing, with no items', () => {
+      const setFocus = vi.fn()
+      render(<BarHarness items={[]} setFocus={setFocus} />, { wrapper: withRouter })
+
+      drag(500, 250)
+      mouseDrag(500, 250)
+      expect(setFocus).not.toHaveBeenCalled()
     })
   })
 })
