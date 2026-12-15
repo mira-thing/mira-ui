@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createGroup, MARQUEE_MIN_CYCLE_MS, sharedCycleMs } from '../marqueeSync'
+import { createGroup, MARQUEE_MIN_CYCLE_MS, sharedCycleMs } from '../marqueeGroup'
 
 function frames() {
   const queue: FrameRequestCallback[] = []

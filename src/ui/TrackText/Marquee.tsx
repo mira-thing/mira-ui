@@ -1,6 +1,6 @@
 import { memo, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useUiScale } from '@/uiScale'
-import { MarqueeSyncContext } from './marqueeSync'
+import { MarqueeSyncContext } from './marqueeGroup'
 import styles from './Marquee.module.scss'
 
 interface Props {

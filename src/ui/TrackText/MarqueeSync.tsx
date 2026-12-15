@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
-import { createGroup, MarqueeSyncContext } from './marqueeSync'
+import { createGroup, MarqueeSyncContext } from './marqueeGroup'
 
 interface Props {
   children: ReactNode
