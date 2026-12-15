@@ -61,6 +61,18 @@ describe('PlaylistsPage', () => {
     expect(screen.getByText('3 in your library')).toBeInTheDocument()
   })
 
+  it('leaves the followed playlists that are gone out of the count', async () => {
+    // 5 counted, 2 dead ones skipped by the daemon
+    server.use(
+      http.get('*/library/playlists', () =>
+        HttpResponse.json({ items: makePlaylists(3), total: 5, next_offset: null }),
+      ),
+    )
+    setup()
+    await waitFor(() => expect(rows()).toHaveLength(3))
+    expect(screen.getByText('3 in your library')).toBeInTheDocument()
+  })
+
   it('shows a count only where the daemon has one', async () => {
     serve(2)
     setup()

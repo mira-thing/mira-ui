@@ -403,7 +403,9 @@ describe('App', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Play from here' }))
 
         await waitFor(() =>
-          expect(player.play).toEqual([{ uri: mix.uri, skip_to_uri: 'spotify:track:t1' }]),
+          expect(player.play).toEqual([
+            { uri: mix.uri, skip_to_uri: 'spotify:track:t1', skip_to_uid: 'uid1' },
+          ]),
         )
         await waitFor(() => expect(currentPage(container)).toContainElement(playerView(container)))
         hw.back()

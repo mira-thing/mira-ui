@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react'
 import { LIKED_SONGS_URI, type LibraryTrack } from '@/api/library'
 import { useNavigation } from '@/app/navigation'
 import { usePagedList } from '@/hooks/pagedCache'
+import { useControls } from '@/hooks/useControls'
 import { useQueueActions } from '@/hooks/useQueueActions'
 import { useKnobNav } from '@/input/useKnobNav'
+import { useNotify } from '@/notify/notifyContext'
 import { useOverlayState } from '@/overlays/overlayContext'
 import { isMoreKey, moreKey, playlistCache, songCount } from '@/pages/Playlists/libraryCache'
 import { LibraryBody, MoreRow, RETRY_KEY } from '@/pages/Playlists/LibraryStates'
@@ -15,13 +17,14 @@ import { KnobList, LG_ART_PX, LG_ROW_PX, ListRow, type ListSection } from '@/ui/
 import { Page, PageHeader } from '@/ui/Page'
 import { formatTime } from '@/utils/time'
 import { TrackSheet } from './TrackSheet'
+import { isPlayingContext, isPlayingRow, type PlayingTrack } from './playingRow'
 import { useLibraryPlay } from './useLibraryPlay'
 import styles from './PlaylistPage.module.scss'
 
 const HEADER_ART_PX = 64
 
 type Row =
-  | { kind: 'track'; key: string; track: LibraryTrack }
+  | { kind: 'track'; key: string; track: LibraryTrack; active: boolean }
   | { kind: 'more'; key: string; failed: boolean }
 
 const rowKey = (row: Row) => row.key
@@ -33,11 +36,15 @@ export interface PlaylistPageProps {
   restoreKey?: string
   /** a device is playing, so a play has somewhere to go */
   deviceActive: boolean
+  /** marks the playing row */
+  playing?: PlayingTrack | null
 }
 
 /** One playlist: its header with Play and Shuffle, then its tracks, each opening a small sheet. */
-export function PlaylistPage({ uri, name, restoreKey, deviceActive }: PlaylistPageProps) {
+export function PlaylistPage({ uri, name, restoreKey, deviceActive, playing }: PlaylistPageProps) {
   const nav = useNavigation()
+  const notify = useNotify()
+  const { setShuffle } = useControls()
   const overlays = useOverlayState()
   const queue = useQueueActions()
   const play = useLibraryPlay(deviceActive)
@@ -45,16 +52,24 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive }: PlaylistPa
   const { items, loaded, error, meta, failedFirst, hasTail, nextOffset } = list
   const [sheetTrack, setSheetTrack] = useState<LibraryTrack | null>(null)
 
+  // primitives so a new status object doesn't rebuild every row
+  const playingUri = playing?.uri
+  const playingUid = playing?.uid
+  const playingContext = playing?.contextUri
   const rows = useMemo<Row[]>(() => {
+    const now = playingUri
+      ? { uri: playingUri, uid: playingUid, contextUri: playingContext ?? '' }
+      : null
     // a playlist can hold the same track twice; uid tells the copies apart
     const out: Row[] = items.map((track, i) => ({
       kind: 'track',
       key: track.uid ? `u:${track.uid}` : `i:${i}`,
       track,
+      active: isPlayingRow(track, uri, now),
     }))
     if (hasTail) out.push({ kind: 'more', key: moreKey(nextOffset), failed: !!error })
     return out
-  }, [items, hasTail, error, nextOffset])
+  }, [items, hasTail, error, nextOffset, uri, playingUri, playingUid, playingContext])
   const sections = useMemo<ListSection<Row>[]>(() => [{ key: 'tracks', items: rows }], [rows])
   const keys = useMemo(() => {
     if (failedFirst) return ['play', 'shuffle', RETRY_KEY]
@@ -69,6 +84,14 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive }: PlaylistPa
   }, [rows])
 
   const select = (key: string) => {
+    // already playing from here, turn shuffle on instead of restarting the song
+    if (key === 'shuffle' && isPlayingContext(uri, playing?.contextUri)) {
+      void setShuffle(true).then(
+        () => nav.push({ id: 'player' }),
+        () => notify("Couldn't turn on shuffle", { variant: 'error' }),
+      )
+      return
+    }
     if (key === 'play' || key === 'shuffle') {
       return play({ uri, shuffle: key === 'shuffle' })
     }
@@ -93,7 +116,7 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive }: PlaylistPa
   const closeSheet = () => setSheetTrack(null)
   const playFromHere = (track: LibraryTrack) => {
     closeSheet()
-    play({ uri, skipToUri: track.uri })
+    play({ uri, skipToUri: track.uri, skipToUid: track.uid })
   }
   const addToQueue = (track: LibraryTrack) => {
     closeSheet()
@@ -172,7 +195,7 @@ function renderRow(row: Row, { focused, disabled }: { focused: boolean; disabled
   return row.kind === 'more' ? (
     <MoreRow failed={row.failed} focused={focused} />
   ) : (
-    <TrackRow track={row.track} focused={focused} disabled={disabled} />
+    <TrackRow track={row.track} focused={focused} disabled={disabled} active={row.active} />
   )
 }
 
@@ -180,10 +203,12 @@ function TrackRow({
   track,
   focused,
   disabled,
+  active,
 }: {
   track: LibraryTrack
   focused: boolean
   disabled: boolean
+  active: boolean
 }) {
   return (
     <ListRow
@@ -201,6 +226,7 @@ function TrackRow({
       value={formatTime(track.duration_ms)}
       focused={focused}
       disabled={disabled}
+      active={active}
     />
   )
 }
