@@ -1,11 +1,9 @@
+$accent-fallback: 205, 210, 220;
+
 .container {
   @include absolute-fill;
-  background: $bg;
   @include flex-center;
-  flex-direction: column;
-  text-align: center;
-  padding: $s-7 $s-8;
-  @include flex-gap-y($s-5);
+  background: $c-ground;
   z-index: $z-menu;
   animation: reconnectingFadeIn $dur-slow $ease-standard both;
 }
@@ -19,70 +17,99 @@
   }
 }
 
-.headline {
-  display: flex;
+.stage {
+  position: relative;
+  z-index: 1;
+  @include column;
   align-items: center;
-  @include flex-gap-x($s-3);
+  max-width: 600px;
+  padding: 0 $s-7;
+  text-align: center;
 }
 
-.pulseDot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: $accent;
-  box-shadow: 0 0 0 0 rgba(30, 215, 96, 0.55);
-  animation: reconnectingPulse 1.6s $ease-standard infinite;
+.chip {
+  position: relative;
+  @include flex-center;
+  width: 88px;
+  height: 88px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: $text-primary;
 }
 
-@keyframes reconnectingPulse {
+// pulses while still trying
+.trying::after {
+  content: '';
+  position: absolute;
+  @include inset-0;
+  border-radius: inherit;
+  border: 2px solid rgba(var(--theme-accent, #{$accent-fallback}), 0.7);
+  animation: reconnectingRing 2s $ease-standard infinite;
+  pointer-events: none;
+}
+
+@keyframes reconnectingRing {
   0% {
-    box-shadow: 0 0 0 0 rgba(30, 215, 96, 0.55);
-  }
-  70% {
-    box-shadow: 0 0 0 14px rgba(30, 215, 96, 0);
+    opacity: 0.9;
+    transform: scale(1);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(30, 215, 96, 0);
+    opacity: 0;
+    transform: scale(1.45);
   }
 }
 
 .title {
-  font-size: $fs-4xl;
-  font-weight: $fw-semibold;
-  color: $text-primary;
+  margin-top: $s-6;
+  font-size: 32px;
+  font-weight: $fw-bold;
   letter-spacing: -0.02em;
+  color: $text-primary;
 }
 
 .body {
-  font-size: $fs-lg;
+  margin-top: $s-3;
+  font-size: $fs-xl;
+  line-height: 1.45;
   color: $text-secondary;
-  max-width: 520px;
-  line-height: 1.4;
 }
 
 .actions {
-  margin-top: $s-3;
   display: flex;
-  align-items: center;
-  @include flex-gap-x($s-3);
+  justify-content: center;
+  margin-top: $s-7;
+  @include flex-gap-x($s-4);
 }
 
-.restartBtn {
-  min-height: 44px;
+// same buttons as welcome back
+%action {
+  position: relative;
+  height: 56px;
   padding: 0 $s-6;
-  border: none;
   border-radius: $r-pill;
-  background: $accent;
-  color: #08130b;
-  font-size: $fs-md;
+  font-size: $fs-xl;
   font-weight: $fw-semibold;
-  cursor: pointer;
-  transition:
-    filter $dur-fast $ease-standard,
-    transform $dur-fast $ease-standard;
+  transition: transform $dur-base $ease-standard;
 
-  &:hover {
-    filter: brightness(1.08);
+  // knob focus
+  &::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    bottom: -6px;
+    left: -6px;
+    border-radius: inherit;
+    border: 1.5px solid rgba(255, 255, 255, 0.4);
+    box-shadow: 0 0 22px rgba(255, 255, 255, 0.14);
+    opacity: 0;
+    transition: opacity 260ms $ease-standard;
+    pointer-events: none;
+  }
+
+  &.focused::after {
+    opacity: 1;
   }
 
   &:active {
@@ -90,32 +117,25 @@
   }
 }
 
-.altBtn {
-  min-height: 44px;
-  padding: 0 $s-5;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: $r-pill;
-  background: transparent;
-  color: $text-secondary;
-  font-size: $fs-md;
-  font-weight: $fw-medium;
-  cursor: pointer;
-  transition: background-color $dur-fast $ease-standard;
+.primary {
+  @extend %action;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(232, 235, 240, 0.9));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 10px 28px rgba(0, 0, 0, 0.35);
+  color: #0b0c0f;
+}
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.08);
-  }
-
-  &:active {
-    transform: scale(0.97);
-  }
+.secondary {
+  @extend %action;
+  @include glass-panel($top: 0.24, $face: 0.13, $lift: 0.2);
+  --surface-tint: rgba(255, 255, 255, 0.03);
+  color: $text-primary;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .container {
-    animation: none;
-  }
-  .pulseDot {
+  .container,
+  .trying::after {
     animation: none;
   }
 }

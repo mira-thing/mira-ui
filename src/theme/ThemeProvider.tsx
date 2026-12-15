@@ -12,8 +12,15 @@ export interface ThemeProviderProps extends ThemeInput {
  * The themed root: marks the theme source, draws the ambient ground under its children, and
  * provides `useTheme()` to them. The colours go on the surfaces that read them, not here.
  */
-export function ThemeProvider({ art, narrating, className, ref, children }: ThemeProviderProps) {
-  const theme = useThemeSource({ art, narrating })
+export function ThemeProvider({
+  art,
+  narrating,
+  remember,
+  className,
+  ref,
+  children,
+}: ThemeProviderProps) {
+  const theme = useThemeSource({ art, narrating, remember })
   return (
     <ThemeContext.Provider value={theme}>
       <div ref={ref} className={className} data-theme={theme.source}>

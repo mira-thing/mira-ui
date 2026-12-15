@@ -146,6 +146,27 @@ export const ICONS = {
   ),
 
   // notification banner, 24-grid stroke 1.8
+  globe: mixed24(
+    ['circle', { cx: '12', cy: '12', r: '9', ...STROKE_2 }],
+    path(
+      'M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z',
+      {
+        ...STROKE_2,
+        strokeLinejoin: 'round',
+      },
+    ),
+  ),
+  globeOff: mixed24(
+    path('M20.2 15.5A9 9 0 0 0 8.5 3.8M5.6 5.6A9 9 0 0 0 18.4 18.4M3 12h9M15.8 12h5.2', {
+      ...STROKE_2,
+      strokeLinecap: 'round',
+    }),
+    path('M12 3c1.4 1.4 2.4 3 3 4.8M8.2 12c0 3.5 1.3 6.5 3.8 9 1-1 1.8-2.1 2.4-3.3', {
+      ...STROKE_2,
+      strokeLinecap: 'round',
+    }),
+    path('M3.5 3.5l17 17', { ...STROKE_2, strokeLinecap: 'round' }),
+  ),
   info: banner(['circle', { cx: '12', cy: '12', r: '9' }], path('M12 11v6m0-10v.1')),
   success: banner(['circle', { cx: '12', cy: '12', r: '9' }], path('m8 12 3 3 5-6')),
   warning: banner(

@@ -16,6 +16,38 @@ export interface ThemeInput {
   art?: string
   /** the DJ is talking: its art is blank, but the album's colours stay */
   narrating?: boolean
+  /** no readable art: last album's colours, else gray */
+  remember?: boolean
+}
+
+const PALETTE_KEY = 'mira.lastPalette'
+// nothing played yet
+const GRAY_PALETTE: RGB[] = [
+  [150, 156, 168],
+  [96, 102, 114],
+  [124, 130, 142],
+]
+let remembered: RGB[] | null | undefined
+
+function loadPalette(): RGB[] | null {
+  if (remembered !== undefined) return remembered
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(PALETTE_KEY) ?? 'null') as unknown
+    remembered = Array.isArray(raw) && raw.length > 0 ? (raw as RGB[]) : null
+  } catch {
+    remembered = null
+  }
+  return remembered
+}
+
+function savePalette(palette: RGB[]) {
+  if (remembered === palette) return
+  remembered = palette
+  try {
+    window.localStorage.setItem(PALETTE_KEY, JSON.stringify(palette))
+  } catch {
+    // ignore
+  }
 }
 
 const NO_PALETTE: RGB[] = []
@@ -34,11 +66,12 @@ export function useTheme(): Theme {
  * held while the DJ talks and while the next cover is still being sampled. One album gives way
  * to the next a beat after its cover shows.
  */
-export function useThemeSource({ art, narrating = false }: ThemeInput): Theme {
+export function useThemeSource({ art, narrating = false, remember = false }: ThemeInput): Theme {
   const { palette, pending } = useArtworkColors(art || undefined)
   const [held, setHeld] = useState<RGB[] | null>(palette)
-  const shown = palette ?? (narrating || pending ? held : null)
-  if (shown !== held) setHeld(shown)
+  const live = palette ?? (narrating || pending ? held : null)
+  if (live !== held) setHeld(live)
+  const shown = live ?? (remember ? (loadPalette() ?? GRAY_PALETTE) : null)
   const [applied, setApplied] = useState(shown)
   const lagging = !!(shown && applied && shown !== applied)
   if (shown !== applied && !lagging) setApplied(shown)
@@ -47,6 +80,9 @@ export function useThemeSource({ art, narrating = false }: ThemeInput): Theme {
     const timer = window.setTimeout(() => setApplied(shown), RECOLOR_LAG_MS)
     return () => window.clearTimeout(timer)
   }, [lagging, shown])
+  useEffect(() => {
+    if (palette) savePalette(palette)
+  }, [palette])
   return useMemo(
     () =>
       applied ? { source: 'album', palette: applied, roles: deriveRoles(applied) } : IDLE_THEME,

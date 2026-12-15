@@ -737,6 +737,7 @@ function AppContent({ welcomeUp }: { welcomeUp: boolean }) {
       return (
         <div className={styles.app}>
           <ReconnectingScreen
+            artUrl={lastArtUrl}
             deviceName="Kaz’s S24"
             carriers={{ usb: false, bt: false }}
             onSetUpOther={() => {}}
@@ -749,6 +750,7 @@ function AppContent({ welcomeUp }: { welcomeUp: boolean }) {
       return (
         <div className={styles.app}>
           <ReconnectingScreen
+            artUrl={lastArtUrl}
             phase="no-internet"
             deviceName="Kaz’s S24"
             carriers={{ usb: false, bt: false }}
@@ -758,10 +760,36 @@ function AppContent({ welcomeUp }: { welcomeUp: boolean }) {
         </div>
       )
     }
+    if (
+      forced === 'spotify-unreachable' ||
+      forced === 'bt-pairing-needed' ||
+      forced === 'bt-hotspot-off' ||
+      forced === 'reconnecting-usb'
+    ) {
+      return (
+        <div className={styles.app}>
+          <ReconnectingScreen
+            artUrl={lastArtUrl}
+            phase={forced === 'spotify-unreachable' ? 'spotify-unreachable' : 'reconnecting'}
+            deviceName="Kaz’s S24"
+            carriers={{ usb: forced === 'reconnecting-usb', bt: forced === 'bt-hotspot-off' }}
+            trouble={
+              forced === 'bt-pairing-needed'
+                ? 'bond-lost'
+                : forced === 'bt-hotspot-off'
+                  ? 'hotspot-off'
+                  : null
+            }
+            onSetUpOther={() => {}}
+          />
+          {globalOverlays}
+        </div>
+      )
+    }
     if (forced === 'checking') {
       return (
         <div className={styles.app}>
-          <ReconnectingScreen phase="checking" />
+          <ReconnectingScreen artUrl={lastArtUrl} phase="checking" />
           {globalOverlays}
         </div>
       )
@@ -779,6 +807,7 @@ function AppContent({ welcomeUp }: { welcomeUp: boolean }) {
                 trouble={btTrouble}
                 onSetUpOther={() => offline.setSetupOverride(true)}
                 onPickMethod={offline.setMethod}
+                artUrl={lastArtUrl}
               />
               {globalOverlays}
             </div>
@@ -793,7 +822,7 @@ function AppContent({ welcomeUp }: { welcomeUp: boolean }) {
         case 'spotify-unreachable':
           return (
             <div className={styles.app}>
-              <ReconnectingScreen phase="spotify-unreachable" />
+              <ReconnectingScreen artUrl={lastArtUrl} phase="spotify-unreachable" />
               {globalOverlays}
             </div>
           )
