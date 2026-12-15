@@ -44,6 +44,8 @@ export function Carousel<T, K extends string>({
   const placed = useRef(false)
   // where the track rests, which a drag starts from and springs back to
   const restOffset = useRef(0)
+  // the item the track is parked on, which a drag starts from when none is focused
+  const restIndex = useRef(0)
   const scale = useUiScale()
 
   // the width swap has no transition, so the offsets read here are already final
@@ -52,6 +54,7 @@ export function Carousel<T, K extends string>({
     const tr = track.current
     const focused = tr?.children[nav.focusIndex] as HTMLElement | undefined
     const last = tr?.lastElementChild as HTMLElement | null | undefined
+    restIndex.current = nav.focusIndex
     if (!vp || !tr || !focused || !last) return
     const x = trackOffset({
       itemLeft: focused.offsetLeft,
@@ -70,16 +73,31 @@ export function Carousel<T, K extends string>({
     // flushes the jump, so the first placement does not animate in from zero
     void tr.offsetWidth
     tr.style.transition = ''
-  }, [nav.focusIndex, items, leadPx, scale])
+  }, [nav.focusIndex, nav.focusKey, items, leadPx, scale])
 
-  const release = useEffectEvent((from: number, dx: number, rests: readonly number[]) => {
-    const tr = track.current
-    if (!tr) return
-    tr.style.transition = ''
-    const target = from < 0 ? from : swipeTarget(rests, from, restOffset.current - dx, dx)
-    if (target !== from) nav.setFocus(keyOf(items[target]))
-    else tr.style.transform = translate(restOffset.current)
-  })
+  const release = useEffectEvent(
+    (from: number, focused: boolean, dx: number, rests: readonly number[]) => {
+      const tr = track.current
+      if (!tr) return
+      tr.style.transition = ''
+      if (from < 0 || rests.length === 0) {
+        tr.style.transform = translate(restOffset.current)
+        return
+      }
+      // nothing focused: no forced step, and the parked card takes focus even when it is the target
+      const target = swipeTarget(rests, from, restOffset.current - dx, focused ? dx : 0)
+      if (!items[target]) {
+        tr.style.transform = translate(restOffset.current)
+      } else if (!focused) {
+        tr.style.transform = translate(rests[target])
+        nav.setFocus(keyOf(items[target]))
+      } else if (target !== from) {
+        nav.setFocus(keyOf(items[target]))
+      } else {
+        tr.style.transform = translate(restOffset.current)
+      }
+    },
+  )
 
   useEffect(() => {
     const vp = viewport.current
@@ -89,8 +107,10 @@ export function Carousel<T, K extends string>({
     const liveTouches = createPhantomFilter()
     const listOf = (l: TouchList): TouchPoint[] => Array.from(l)
     let drag: { x: number; y: number; dx: number; mode: 'undecided' | 'x' | 'y' } | null = null
-    // fixed when the drag locks horizontal: the focused index and the track's resting offsets
+    // fixed when the drag locks horizontal: the origin index, whether a card was focused, and the
+    // track's resting offsets
     let from = -1
+    let focused = false
     let rests: number[] = []
     let max = 0
     let suppressClickUntil = 0
@@ -108,7 +128,9 @@ export function Carousel<T, K extends string>({
     }
     const lockHorizontal = () => {
       const items = Array.from(tr.children) as HTMLElement[]
-      from = items.findIndex((c) => c.classList.contains(styles.focused))
+      const focusedIndex = items.findIndex((c) => c.classList.contains(styles.focused))
+      focused = focusedIndex >= 0
+      from = focused ? focusedIndex : Math.min(Math.max(restIndex.current, 0), items.length - 1)
       rests = restOffsets({
         lefts: items.map((c) => c.offsetLeft),
         widths: items.map((c) => c.offsetWidth),
@@ -145,7 +167,7 @@ export function Carousel<T, K extends string>({
       if (ended?.mode !== 'x') return
       suppressClickUntil = Date.now() + CLICK_SUPPRESS_MS
       if (cancelled) springBack()
-      else release(from, ended.dx, rests)
+      else release(from, focused, ended.dx, rests)
     }
 
     const onTouchStart = (e: TouchEvent) => {
