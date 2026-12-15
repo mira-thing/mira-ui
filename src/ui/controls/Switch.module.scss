@@ -26,7 +26,8 @@ $thumb: $track-h - 2 * $thumb-gap;
 }
 
 .on {
-  background: $accent;
+  // theme accent if set, else quick access white
+  background: rgba(var(--theme-accent, 205, 210, 220), 0.62);
 
   .thumb {
     transform: translateX($track-w - $thumb - 2 * $thumb-gap);
