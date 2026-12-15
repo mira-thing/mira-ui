@@ -1,0 +1,59 @@
+// room for the focus ring
+.list {
+  padding: 4px;
+}
+
+.chip {
+  flex: 0 0 auto;
+  @include flex-center;
+  width: 52px;
+  height: 52px;
+  border-radius: $r-md;
+  background: rgba(255, 255, 255, 0.08);
+  color: $text-secondary;
+  transition:
+    background-color $dur-base $ease-standard,
+    color $dur-base $ease-standard;
+}
+
+// passes the accent down without adding a box
+.themed {
+  display: contents;
+}
+
+.value {
+  display: inline-flex;
+  align-items: center;
+  @include flex-gap-x($s-1);
+
+  > svg {
+    color: $text-tertiary;
+  }
+}
+
+.adjust {
+  @include column;
+  padding: $s-1 $s-2 $s-2;
+  @include flex-gap-y($s-4);
+}
+
+.bigValue {
+  align-self: center;
+  font-size: 48px;
+  font-weight: $fw-bold;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: $text-primary;
+}
+
+.bigValueDim {
+  color: $text-secondary;
+}
+
+.autoRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: $fs-xl;
+  color: $text-secondary;
+}

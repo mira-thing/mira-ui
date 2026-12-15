@@ -38,7 +38,7 @@ describe('useOverlays', () => {
 
     it('is true while an overlay owns the screen', () => {
       const { result } = render()
-      act(() => result.current.open('settings'))
+      act(() => result.current.open('btMenu'))
       expect(result.current.busy).toBe(true)
     })
 
@@ -66,11 +66,11 @@ describe('useOverlays', () => {
       const { result } = render()
       act(() => {
         result.current.open('menu')
-        result.current.open('settings')
+        result.current.open('btMenu')
       })
 
       act(() => void result.current.goBack())
-      expect(result.current.isOpen('settings')).toBe(false)
+      expect(result.current.isOpen('btMenu')).toBe(false)
       expect(result.current.isOpen('menu')).toBe(true)
 
       act(() => void result.current.goBack())
@@ -190,7 +190,7 @@ describe('useOverlays', () => {
   })
 
   describe('surfaces that draw under the sponsor', () => {
-    const under = ['screensaver', 'powerMenu', 'settings', 'deviceMenu', 'btMenu', 'menu'] as const
+    const under = ['screensaver', 'powerMenu', 'deviceMenu', 'btMenu', 'menu'] as const
 
     it('keeps surfaces that draw under the sponsor from opening over it', () => {
       const { result } = render()

@@ -15,7 +15,6 @@ export interface HomePageProps {
   deviceCount: number
   /** what the Queue card says is up next */
   queueSummary: string
-  btDeviceName: string | null
   /** opens the player, or resumes when nothing plays */
   onOpenBar: () => void
   /** App draws the bar, so it needs to know */
@@ -32,7 +31,6 @@ export function HomePage({
   deviceName,
   deviceCount,
   queueSummary,
-  btDeviceName,
   onOpenBar,
   onBarFocus,
   barFocusRequest,
@@ -42,8 +40,8 @@ export function HomePage({
   const overlays = useOverlayState()
 
   const cards = useMemo(
-    () => homeCards({ deviceName, deviceCount, queueSummary, btDeviceName, lastPlayed }),
-    [deviceName, deviceCount, queueSummary, btDeviceName, lastPlayed],
+    () => homeCards({ deviceName, deviceCount, queueSummary, lastPlayed }),
+    [deviceName, deviceCount, queueSummary, lastPlayed],
   )
   const keys = useMemo<HomeKey[]>(() => ['bar', ...cards.map(homeCardKey)], [cards])
 
@@ -60,10 +58,8 @@ export function HomePage({
         return nav.push({ id: 'queue' })
       case 'devices':
         return overlays.open('deviceMenu')
-      case 'bluetooth':
-        return overlays.open('btMenu')
       case 'settings':
-        return overlays.open('settings')
+        return nav.push({ id: 'settings' })
     }
   }
   // stands down under a sheet, as the player's swipes do, so the knob never moves cards behind it

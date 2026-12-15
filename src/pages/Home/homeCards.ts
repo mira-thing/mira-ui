@@ -1,6 +1,6 @@
 import type { IconName } from '@/ui/icons'
 
-export type HomeCardKey = 'playlists' | 'recents' | 'queue' | 'devices' | 'bluetooth' | 'settings'
+export type HomeCardKey = 'playlists' | 'recents' | 'queue' | 'devices' | 'settings'
 
 export interface HomeCard {
   key: HomeCardKey
@@ -16,8 +16,6 @@ export interface HomeCardsInput {
   deviceCount: number
   /** what the Queue card says is up next */
   queueSummary: string
-  /** the phone connected over Bluetooth, if any */
-  btDeviceName: string | null
   /** for the Recents card */
   lastPlayed?: string | null
 }
@@ -26,7 +24,6 @@ export function homeCards({
   deviceName,
   deviceCount,
   queueSummary,
-  btDeviceName,
   lastPlayed = null,
 }: HomeCardsInput): HomeCard[] {
   const devices =
@@ -52,16 +49,10 @@ export function homeCards({
     },
     { key: 'devices', icon: 'computer', title: 'Devices', subtitle: devices },
     {
-      key: 'bluetooth',
-      icon: 'bluetoothLarge',
-      title: 'Bluetooth',
-      subtitle: btDeviceName ?? 'Pair a phone',
-    },
-    {
       key: 'settings',
       icon: 'sliders',
       title: 'Settings',
-      subtitle: 'Display, lyrics, brightness',
+      subtitle: 'Display, Bluetooth',
     },
   ]
 }

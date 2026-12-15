@@ -12,6 +12,7 @@ export interface PageParams {
   album: { uri: string; name: string }
   artist: { uri: string; name: string }
   show: { uri: string; name: string }
+  settings: undefined
   'ui-kit': undefined
 }
 

@@ -52,6 +52,7 @@ import { OfflinePage } from '@/pages/Offline/OfflinePage'
 import { PlayerPage } from '@/pages/Player/PlayerPage'
 import { PlaylistPage } from '@/pages/Playlist/PlaylistPage'
 import { PlaylistsPage } from '@/pages/Playlists/PlaylistsPage'
+import { SettingsPage } from '@/pages/Settings/SettingsPage'
 import { QueuePage } from '@/pages/Queue/QueuePage'
 import { queueKeyOf, queueViewSummary, upNextSummary } from '@/pages/Queue/upNext'
 import { useQueueView } from '@/pages/Queue/useQueueView'
@@ -96,7 +97,6 @@ export default function App() {
       menu: forced === 'menu' || undefined,
       powerMenu: forced === 'power-menu' || undefined,
       btMenu: forced === 'bluetooth-menu' || undefined,
-      settings: forced === 'settings' || undefined,
     }),
     [forced],
   )
@@ -106,8 +106,7 @@ export default function App() {
       if (
         (id === 'menu' && forced === 'menu') ||
         (id === 'powerMenu' && forced === 'power-menu') ||
-        (id === 'btMenu' && forced === 'bluetooth-menu') ||
-        (id === 'settings' && forced === 'settings')
+        (id === 'btMenu' && forced === 'bluetooth-menu')
       ) {
         setForced('playing-lyrics')
       }
@@ -202,7 +201,6 @@ function AppContent() {
     forced === 'power-menu' ||
     forced === 'bluetooth-menu' ||
     forced === 'reconnect-banner' ||
-    forced === 'settings' ||
     forcedPage !== null
   const status = forcedPlaying ? mockStatus : forced === 'idle' ? IDLE_STATUS : realStatus
 
@@ -508,7 +506,6 @@ function AppContent() {
   const globalOverlays = (
     <OverlayHost
       volumeOverlay={hardware.volumeOverlay}
-      phoneVolume={status !== null && status.active === true && status.volume_disabled === true}
       online={online}
       connectDevices={connectDevices}
       onPickDevice={onPickDevice}
@@ -776,7 +773,6 @@ function AppContent() {
                   ? queueViewSummary([...homeQueue.queued, ...homeQueue.next])
                   : upNextSummary(upNext)
               }
-              btDeviceName={btConnectedDevice?.name ?? null}
             />
           )
         case 'player':
@@ -826,6 +822,14 @@ function AppContent() {
               nowPlaying={shown}
               upNext={upNext}
               queueKey={liveTrack ? queueKeyOf(liveTrack) : null}
+            />
+          )
+        case 'settings':
+          return (
+            <SettingsPage
+              restoreKey={entry.focusKey}
+              phoneVolume={statusActive && status?.volume_disabled === true}
+              btDeviceName={btConnectedDevice?.name ?? null}
             />
           )
         case 'ui-kit':

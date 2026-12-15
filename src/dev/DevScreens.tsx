@@ -79,7 +79,7 @@ const SCREENS: ScreenDef[] = [
     label: 'Bluetooth menu',
     hint: 'Known devices / pair (live daemon list)',
   },
-  { id: 'settings', label: 'Settings', hint: 'Lyric sync / volume / brightness / display size' },
+  { id: 'settings', label: 'Settings', hint: 'Every setting, on one page' },
   {
     id: 'reconnecting',
     label: 'Reconnecting screen',

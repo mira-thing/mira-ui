@@ -26,6 +26,7 @@ import { Surface } from '@/ui/Surface'
 import { TrackText } from '@/ui/TrackText'
 import styles from '@/App.module.scss'
 import { artSizeFor, heroArtSizeFor } from './playerLayout'
+import { useNavigation } from '@/app/navigation'
 
 const SKIP_MS = 15000
 
@@ -61,6 +62,7 @@ export function PlayerPage({
   seek,
   notify,
 }: PlayerPageProps) {
+  const nav = useNavigation()
   const overlays = useOverlayState()
   const settings = useSettings()
   const artSize = artSizeFor(settings.uiScalePct)
@@ -101,7 +103,6 @@ export function PlayerPage({
     !overlays.isOpen('powerMenu') &&
     !overlays.isOpen('deviceMenu') &&
     !overlays.isOpen('btMenu') &&
-    !overlays.isOpen('settings') &&
     !pairing
   const stageRef = useSwipeGestures<HTMLDivElement>({
     onNext: controls.onNext,
@@ -210,7 +211,7 @@ export function PlayerPage({
           }}
           onOpenSettings={() => {
             overlays.close('menu')
-            overlays.open('settings')
+            nav.push({ id: 'settings' })
           }}
         />
       </div>

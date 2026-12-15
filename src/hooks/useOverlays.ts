@@ -13,7 +13,6 @@ export type OverlayId =
   | 'debug'
   | 'deviceMenu'
   | 'btMenu'
-  | 'settings'
   | 'powerMenu'
   | 'menu'
 
@@ -31,7 +30,6 @@ const BACK_ORDER: readonly OverlayId[] = [
   'debug',
   'deviceMenu',
   'btMenu',
-  'settings',
   'powerMenu',
   'menu',
 ]
@@ -47,7 +45,6 @@ const NOT_BUSY: readonly OverlayId[] = ['consent', 'updateCard']
 const UNDER_SPONSOR: readonly OverlayId[] = [
   'screensaver',
   'powerMenu',
-  'settings',
   'deviceMenu',
   'btMenu',
   'menu',
@@ -114,7 +111,6 @@ const NONE: Record<FlagId, boolean> = {
   debug: false,
   deviceMenu: false,
   btMenu: false,
-  settings: false,
   powerMenu: false,
   menu: false,
 }

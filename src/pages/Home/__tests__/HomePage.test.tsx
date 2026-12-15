@@ -31,7 +31,6 @@ function setup(over: Partial<HomePageProps> = {}, { busy = false } = {}) {
     deviceName: null,
     deviceCount: 0,
     queueSummary: 'Nothing queued',
-    btDeviceName: null,
     onOpenBar: vi.fn(),
     onBarFocus: vi.fn(),
     barFocusRequest: 0,
@@ -48,7 +47,6 @@ describe('homeCards', () => {
     deviceName: null,
     deviceCount: 0,
     queueSummary: 'Nothing queued',
-    btDeviceName: null,
   }
 
   it('names the device playing, else how many are in reach', () => {
@@ -66,12 +64,16 @@ describe('homeCards', () => {
 })
 
 describe('HomePage', () => {
-  it('pushes playlists and queue as pages', () => {
+  it('pushes playlists, queue and settings as pages', () => {
     const { nav } = setup()
-    fireEvent.click(card(/Library/))
-    expect(nav.push).toHaveBeenLastCalledWith({ id: 'playlists' })
-    fireEvent.click(card(/Queue/))
-    expect(nav.push).toHaveBeenLastCalledWith({ id: 'queue' })
+    for (const [name, id] of [
+      [/Library/, 'playlists'],
+      [/Queue/, 'queue'],
+      [/Settings/, 'settings'],
+    ] as const) {
+      fireEvent.click(card(name))
+      expect(nav.push).toHaveBeenLastCalledWith({ id })
+    }
   })
 
   it('turns from the first card onto the bar, where a press opens the player', () => {
@@ -93,12 +95,10 @@ describe('HomePage', () => {
     expect(props.onBarFocus).toHaveBeenLastCalledWith(true)
   })
 
-  it('opens devices, bluetooth and settings as overlays', () => {
+  it('opens devices as a sheet', () => {
     const { overlays } = setup()
     fireEvent.click(card(/Devices/))
-    fireEvent.click(card(/Bluetooth/))
-    fireEvent.click(card(/Settings/))
-    expect(vi.mocked(overlays.open).mock.calls).toEqual([['deviceMenu'], ['btMenu'], ['settings']])
+    expect(vi.mocked(overlays.open).mock.calls).toEqual([['deviceMenu']])
   })
 
   it('walks the cards with the knob', () => {
