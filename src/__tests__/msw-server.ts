@@ -20,4 +20,6 @@ export const server = setupServer(
   http.get('*/library/recents', () =>
     HttpResponse.json({ tracks: [], total: 0, next_offset: null }),
   ),
+  // no welcome back
+  http.get('*/system/kept', () => HttpResponse.json({ kept: false })),
 )

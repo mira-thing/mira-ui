@@ -165,6 +165,39 @@ describe('App', () => {
     expect(screen.getByText('accounts.spotify.com/authorize?x=1')).toBeInTheDocument()
   })
 
+  it('welcomes back a reflash that kept the data, ahead of home, until continue', async () => {
+    let kept = true
+    const keep = vi.fn(() => {
+      kept = false
+      return HttpResponse.json({})
+    })
+    quietPlayerApis()
+    server.use(
+      http.get('*/system/kept', () => HttpResponse.json({ kept })),
+      http.post('*/system/keep', keep),
+    )
+
+    const { container } = render(<App />)
+    await waitFor(() => expect(screen.getByText('Welcome back to Mira')).toBeInTheDocument())
+    // home is up underneath, the knob stays on the question
+    await waitFor(() => expect(currentPage(container)).toContainElement(homeHeading()))
+    hw.turn(1)
+    expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true')
+
+    // the clock never opens under the question
+    for (let i = 0; i < 2; i++) {
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM' }))
+        window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyM' }))
+      })
+    }
+    expect(document.querySelector('.scrim')).toBeNull()
+
+    fireEvent.click(screen.getByText('Continue'))
+    await waitFor(() => expect(screen.queryByText('Welcome back to Mira')).not.toBeInTheDocument())
+    expect(keep).toHaveBeenCalledTimes(1)
+  })
+
   describe('home and the page stack', () => {
     async function renderIdle() {
       quietPlayerApis()
