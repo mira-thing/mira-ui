@@ -401,8 +401,11 @@ function AppContent({ welcomeUp }: { welcomeUp: boolean }) {
   const rootOnly = pages.depth === 1
   const pushRootPage = pages.push
 
-  // leaving the player lands on the bar
+  // double back only counts if the first back left the player
   const currentPageId = pages.current.id
+  const backLeftPlayer = useRef(false)
+
+  // leaving the player lands on the bar
   const [barFocused, setBarFocused] = useState(false)
   const [barFocusRequest, setBarFocusRequest] = useState(0)
   const [lastPageId, setLastPageId] = useState(currentPageId)
@@ -413,7 +416,9 @@ function AppContent({ welcomeUp }: { welcomeUp: boolean }) {
 
   // hardware back button
   const goBack = useCallback(() => {
+    backLeftPlayer.current = false
     if (overlays.goBack(overlayBusy)) return
+    backLeftPlayer.current = !overlayBusy && currentPageId === 'player'
     if (offline.active && offline.method !== 'chooser') {
       offline.setMethod('chooser')
       return
@@ -431,7 +436,17 @@ function AppContent({ welcomeUp }: { welcomeUp: boolean }) {
     }
     // Home is the root, so Back has nowhere to pop to; while a track plays it returns to the player
     if (!overlayBusy && playingRef.current && rootOnly) pushRootPage({ id: 'player' })
-  }, [overlays, overlayBusy, offline, routeBack, forcedPage, setForced, rootOnly, pushRootPage])
+  }, [
+    overlays,
+    overlayBusy,
+    offline,
+    routeBack,
+    forcedPage,
+    setForced,
+    rootOnly,
+    pushRootPage,
+    currentPageId,
+  ])
 
   const controls = usePlayerControls({
     status: status && status.active ? status : null,
@@ -467,6 +482,14 @@ function AppContent({ welcomeUp }: { welcomeUp: boolean }) {
 
   const openDebug = useCallback(() => openOverlay('debug'), [openOverlay])
 
+  const openQueueShortcut = () => {
+    const fromPlayer = backLeftPlayer.current
+    backLeftPlayer.current = false
+    if (!fromPlayer) return goBack()
+    if (overlayBusy || forcedPage !== null || pages.current.id === 'queue') return
+    pages.push({ id: 'queue' })
+  }
+
   const hardware = useHardwareButtons({
     status: status && status.active ? status : null,
     onPlayPause: onHardwarePlayPause,
@@ -477,6 +500,7 @@ function AppContent({ welcomeUp }: { welcomeUp: boolean }) {
     onDJSignal: controls.onDJSignal,
     onBack: goBack,
     browsedContext: getBrowsedContext,
+    onBackDouble: openQueueShortcut,
     onTogglePowerMenu: () => {
       if (overlays.isOpen('screensaver')) {
         overlays.close('screensaver')
