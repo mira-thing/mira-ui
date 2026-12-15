@@ -194,6 +194,12 @@ describe('remoteStateToStatus', () => {
     expect(status.raw_metadata).toEqual({ context_description: 'My Playlist' })
   })
 
+  it("carries which copy plays, and leaves it out when the daemon doesn't say", () => {
+    expect(remoteStateToStatus({ ...baseWire, CurrentUid: 'u1' }).track_uid).toBe('u1')
+    expect(remoteStateToStatus({ ...baseWire, CurrentUid: '' }).track_uid).toBeUndefined()
+    expect(remoteStateToStatus(baseWire).track_uid).toBeUndefined()
+  })
+
   it('coalesces missing RawMetadata to null', () => {
     const status = remoteStateToStatus({ ...baseWire, RawMetadata: undefined })
     expect(status.raw_metadata).toBeNull()
