@@ -16,7 +16,8 @@
 }
 
 .title {
-  @include type(title);
+  @include type(title-lg);
+  font-weight: $fw-bold;
   @include truncate;
 }
 
