@@ -81,6 +81,8 @@ export async function fetchPlaylist(
   return { playlist, items: tracks, total, next_offset }
 }
 
+export type LibraryKind = 'albums' | 'artists' | 'podcasts'
+
 export type ContentsKind = 'album' | 'artist' | 'show'
 
 export interface LibraryItem {
@@ -101,6 +103,18 @@ export interface LibraryContents {
   releases?: LibraryItem[]
 }
 
+export interface RecentTrack extends LibraryTrack {
+  context_uri?: string
+}
+
+export async function fetchLibraryItems(
+  kind: LibraryKind,
+  offset: number,
+  limit: number,
+): Promise<LibraryPage<LibraryItem>> {
+  return getJson(`/library/${kind}`, paging(offset, limit))
+}
+
 export async function fetchLibraryContents(
   kind: ContentsKind,
   uri: string,
@@ -114,4 +128,15 @@ export async function fetchLibraryContents(
   >(`/library/${kind}`, params)
   const { tracks, total, next_offset, ...contents } = body
   return { contents, items: tracks, total, next_offset }
+}
+
+export async function fetchRecents(
+  offset: number,
+  limit: number,
+): Promise<LibraryPage<RecentTrack>> {
+  const body = await getJson<{ tracks: RecentTrack[]; total: number; next_offset: number | null }>(
+    '/library/recents',
+    paging(offset, limit),
+  )
+  return { items: body.tracks, total: body.total, next_offset: body.next_offset }
 }

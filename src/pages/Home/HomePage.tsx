@@ -1,10 +1,12 @@
 import { useEffect, useEffectEvent, useMemo } from 'react'
 import { useNavigation } from '@/app/navigation'
+import { showLibraryChip } from '@/pages/Playlists/libraryCache'
 import { useKnobNav, type KnobNav } from '@/input/useKnobNav'
 import { useOverlayState } from '@/overlays/overlayContext'
 import { Card, Carousel } from '@/ui/Carousel'
 import { Page } from '@/ui/Page'
 import { homeCardKey, homeCards, type HomeCard, type HomeCardKey } from './homeCards'
+import { useLastPlayed } from './useLastPlayed'
 import styles from './HomePage.module.scss'
 
 export interface HomePageProps {
@@ -35,12 +37,13 @@ export function HomePage({
   onBarFocus,
   barFocusRequest,
 }: HomePageProps) {
+  const lastPlayed = useLastPlayed()
   const nav = useNavigation()
   const overlays = useOverlayState()
 
   const cards = useMemo(
-    () => homeCards({ deviceName, deviceCount, queueSummary, btDeviceName }),
-    [deviceName, deviceCount, queueSummary, btDeviceName],
+    () => homeCards({ deviceName, deviceCount, queueSummary, btDeviceName, lastPlayed }),
+    [deviceName, deviceCount, queueSummary, btDeviceName, lastPlayed],
   )
   const keys = useMemo<HomeKey[]>(() => ['bar', ...cards.map(homeCardKey)], [cards])
 
@@ -49,6 +52,9 @@ export function HomePage({
       case 'bar':
         return onOpenBar()
       case 'playlists':
+        return nav.push({ id: 'playlists' })
+      case 'recents':
+        showLibraryChip('recents')
         return nav.push({ id: 'playlists' })
       case 'queue':
         return nav.push({ id: 'queue' })

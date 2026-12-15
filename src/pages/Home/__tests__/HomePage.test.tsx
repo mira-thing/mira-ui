@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { hw, withRouter } from '@/__tests__/hardware'
+import { server } from '@/__tests__/msw-server'
+import { sessionLibraryChip, showLibraryChip } from '@/pages/Playlists/libraryCache'
 import { NavigationContext, type Navigation } from '@/app/navigation'
 import type { Overlays } from '@/hooks/useOverlays'
 import { OverlayContext } from '@/overlays/overlayContext'
@@ -65,7 +68,7 @@ describe('homeCards', () => {
 describe('HomePage', () => {
   it('pushes playlists and queue as pages', () => {
     const { nav } = setup()
-    fireEvent.click(card(/Playlists/))
+    fireEvent.click(card(/Library/))
     expect(nav.push).toHaveBeenLastCalledWith({ id: 'playlists' })
     fireEvent.click(card(/Queue/))
     expect(nav.push).toHaveBeenLastCalledWith({ id: 'queue' })
@@ -100,11 +103,39 @@ describe('HomePage', () => {
 
   it('walks the cards with the knob', () => {
     const { nav } = setup()
-    expect(card(/Playlists/)).toHaveAttribute('aria-selected', 'true')
+    expect(card(/Library/)).toHaveAttribute('aria-selected', 'true')
     hw.turn(1)
-    expect(card(/Queue/)).toHaveAttribute('aria-selected', 'true')
+    expect(card(/Recents/)).toHaveAttribute('aria-selected', 'true')
     hw.press()
-    expect(nav.push).toHaveBeenCalledWith({ id: 'queue' })
+    expect(nav.push).toHaveBeenCalledWith({ id: 'playlists' })
+  })
+
+  it('opens the library on Recents from its card, named for the last thing played', async () => {
+    server.use(
+      http.get('*/library/recents', () =>
+        HttpResponse.json({
+          tracks: [
+            {
+              uri: 'spotify:track:p',
+              name: 'Pain 1993',
+              artist: 'Drake',
+              album: '',
+              image_url: '',
+              duration_ms: 1,
+              playable: true,
+            },
+          ],
+          total: 1,
+          next_offset: null,
+        }),
+      ),
+    )
+    const { nav } = setup()
+    await waitFor(() => expect(card(/Recents/)).toHaveTextContent('Pain 1993'))
+    fireEvent.click(card(/Recents/))
+    expect(nav.push).toHaveBeenCalledWith({ id: 'playlists' })
+    expect(sessionLibraryChip()).toBe('recents')
+    showLibraryChip('playlists')
   })
 
   it('lets the knob through while an overlay is up', () => {

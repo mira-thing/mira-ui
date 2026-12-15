@@ -1,105 +1,300 @@
-import { useMemo } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigation } from '@/app/navigation'
-import { LIKED_SONGS_URI, type LibraryPlaylist } from '@/api/library'
-import { usePagedList } from '@/hooks/pagedCache'
-import { useKnobNav } from '@/input/useKnobNav'
+import {
+  LIKED_SONGS_URI,
+  type LibraryItem,
+  type LibraryKind,
+  type LibraryPlaylist,
+  type RecentTrack,
+} from '@/api/library'
+import { usePagedList, type UsePagedList } from '@/hooks/pagedCache'
+import { useKnobNav, type KnobNav } from '@/input/useKnobNav'
 import { useOverlayState } from '@/overlays/overlayContext'
+import { useLibraryPlay } from '@/pages/Playlist/useLibraryPlay'
 import { Artwork } from '@/ui/Artwork'
+import { Button } from '@/ui/Button'
 import { EmptyState } from '@/ui/EmptyState'
 import { KnobList, LG_ART_PX, LG_ROW_PX, ListRow, type ListSection } from '@/ui/List'
 import { Page, PageHeader } from '@/ui/Page'
-import { isMoreKey, moreKey, PLAYLISTS_KEY, playlistsCache, songCount } from './libraryCache'
+import { accentVar, useTheme } from '@/theme/theme'
+import { formatTime } from '@/utils/time'
+import { ItemRow } from './ItemRow'
+import {
+  isMoreKey,
+  itemsCache,
+  moreKey,
+  PLAYLISTS_KEY,
+  playlistsCache,
+  RECENTS_KEY,
+  recentsCache,
+  sessionLibraryChip,
+  showLibraryChip,
+  songCount,
+  type LibraryChip,
+} from './libraryCache'
 import { LibraryBody, MoreRow, RETRY_KEY } from './LibraryStates'
 import libraryStyles from './LibraryStates.module.scss'
+import styles from './PlaylistsPage.module.scss'
 
-type Row =
-  { kind: 'playlist'; playlist: LibraryPlaylist } | { kind: 'more'; key: string; failed: boolean }
-
-const rowKey = (row: Row) => (row.kind === 'playlist' ? row.playlist.uri : row.key)
+const CHIPS: readonly { chip: LibraryChip; label: string }[] = [
+  { chip: 'playlists', label: 'Playlists' },
+  { chip: 'albums', label: 'Albums' },
+  { chip: 'artists', label: 'Artists' },
+  { chip: 'podcasts', label: 'Podcasts' },
+  { chip: 'recents', label: 'Recents' },
+]
+const chipKey = (chip: LibraryChip) => `chip:${chip}`
+const CHIP_KEYS = CHIPS.map((c) => chipKey(c.chip))
 
 export interface PlaylistsPageProps {
   /** the row focused when the page was last covered */
   restoreKey?: string
+  /** a device is active, so recents can play */
+  deviceActive?: boolean
 }
 
-/** The user's playlists, Liked Songs first; kept for the session so Back lands where it left. */
-export function PlaylistsPage({ restoreKey }: PlaylistsPageProps) {
+export function PlaylistsPage({ restoreKey, deviceActive = true }: PlaylistsPageProps) {
+  const nav = useNavigation()
+  const [chip, setChipState] = useState<LibraryChip>(sessionLibraryChip)
+  const setChip = (next: LibraryChip) => {
+    showLibraryChip(next)
+    // keep focus on the chip
+    nav.setFocusKey(chipKey(next))
+    setChipState(next)
+  }
+  const common = { chip, setChip, restoreKey }
+  switch (chip) {
+    case 'playlists':
+      return <PlaylistsList key={chip} {...common} />
+    case 'recents':
+      return <RecentsList key={chip} {...common} deviceActive={deviceActive} />
+    default:
+      return <ItemsList key={chip} {...common} kind={chip} />
+  }
+}
+
+interface ChipProps {
+  chip: LibraryChip
+  setChip: (chip: LibraryChip) => void
+  restoreKey?: string
+}
+
+type Row<T> =
+  { kind: 'item'; key: string; item: T } | { kind: 'more'; key: string; failed: boolean }
+
+interface ChipListConfig<T> {
+  list: UsePagedList<T, unknown>
+  itemKey: (item: T, index: number) => string
+  renderItem: (item: T, focused: boolean) => ReactNode
+  onItem: (item: T, key: string) => void
+  disabled?: (item: T) => boolean
+  subtitle: string
+  loadingLabel: string
+  errorTitle: string
+  empty: ReactNode
+}
+
+function ChipList<T>({ chip, setChip, restoreKey, ...cfg }: ChipProps & ChipListConfig<T>) {
   const nav = useNavigation()
   const overlays = useOverlayState()
-  const list = usePagedList(playlistsCache, PLAYLISTS_KEY)
-  const { items, loaded, error, failedFirst, hasTail, nextOffset } = list
+  const { list } = cfg
+  const { items, error, failedFirst, hasTail, nextOffset } = list
 
-  const sections = useMemo<ListSection<Row>[]>(() => {
-    const rows: Row[] = items.map((playlist) => ({ kind: 'playlist', playlist }))
-    if (hasTail) rows.push({ kind: 'more', key: moreKey(nextOffset), failed: !!error })
-    return [{ key: 'playlists', items: rows }]
+  const rows = useMemo<Row<T>[]>(() => {
+    const out: Row<T>[] = items.map((item, i) => ({
+      kind: 'item',
+      key: cfg.itemKey(item, i),
+      item,
+    }))
+    if (hasTail) out.push({ kind: 'more', key: moreKey(nextOffset), failed: !!error })
+    return out
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- itemKey is fixed per chip
   }, [items, hasTail, error, nextOffset])
-  const keys = useMemo(
-    () => (failedFirst ? [RETRY_KEY] : sections[0].items.map(rowKey)),
-    [failedFirst, sections],
-  )
+  const sections = useMemo<ListSection<Row<T>>[]>(() => [{ key: chip, items: rows }], [chip, rows])
+  const byKey = useMemo(() => new Map(rows.map((r) => [r.key, r])), [rows])
+  // empty until loaded so focus starts on the first row, not a chip
+  const keys = useMemo(() => {
+    if (failedFirst) return [...CHIP_KEYS, RETRY_KEY]
+    if (!list.loaded) return []
+    return [...CHIP_KEYS, ...rows.map((r) => r.key)]
+  }, [failedFirst, list.loaded, rows])
 
   const select = (key: string) => {
+    const picked = CHIPS.find((c) => chipKey(c.chip) === key)
+    if (picked) return setChip(picked.chip)
     if (key === RETRY_KEY || isMoreKey(key)) return list.retry()
-    const playlist = items.find((p) => p.uri === key)
-    if (!playlist) return
+    const row = byKey.get(key)
+    if (row?.kind !== 'item') return
     // saved here as well: a tap pushes in the same tick, before the focus effect could report it
     nav.setFocusKey(key)
-    nav.push({ id: 'playlist', params: { uri: playlist.uri, name: playlist.name } })
+    cfg.onItem(row.item, key)
   }
-  // a saved tail key is gone once its page lands; focus the last real row instead of the top
-  const lastKey = items.length ? items[items.length - 1].uri : undefined
+  const firstRow = rows[0]?.key
+  const lastRow = items.length ? rows[items.length - 1].key : undefined
   const knob = useKnobNav({
     keys,
-    defaultKey: restoreKey && isMoreKey(restoreKey) ? lastKey : undefined,
+    defaultKey: failedFirst ? RETRY_KEY : restoreKey && isMoreKey(restoreKey) ? lastRow : firstRow,
     restoreKey,
     onSelect: select,
-    disabled: (key) => isMoreKey(key) && !error,
+    disabled: (key) => {
+      if (isMoreKey(key)) return !error
+      const row = byKey.get(key)
+      return row?.kind === 'item' && !!cfg.disabled?.(row.item)
+    },
     onFocus: nav.setFocusKey,
     enabled: !overlays.busy,
   })
 
-  // spotify counts deleted playlists too, take out the ones we skipped
-  const read = nextOffset ?? list.total
-  const total = loaded ? list.total - Math.max(0, read - items.length) : null
-  const subtitle = total === null ? 'Your library' : `${total} in your library`
+  const renderRow = (row: Row<T>, { focused }: { focused: boolean }) =>
+    row.kind === 'more' ? (
+      <MoreRow failed={row.failed} focused={focused} />
+    ) : (
+      cfg.renderItem(row.item, focused)
+    )
 
   return (
-    <Page header={<PageHeader title="Playlists" subtitle={subtitle} />}>
+    <Page
+      header={
+        <PageHeader
+          title="Library"
+          subtitle={cfg.subtitle}
+          trailing={<Chips current={chip} knob={knob} />}
+        />
+      }
+    >
       <LibraryBody
         list={list}
-        loadingLabel="Loading playlists..."
-        errorTitle="Couldn't load your playlists"
+        loadingLabel={cfg.loadingLabel}
+        errorTitle={cfg.errorTitle}
         retry={knob.itemProps(RETRY_KEY)}
       >
-        <KnobList<Row, string>
+        <KnobList<Row<T>, string>
           sections={sections}
-          keyOf={rowKey}
+          keyOf={(r) => r.key}
           nav={knob}
           rowHeight={LG_ROW_PX}
           className={libraryStyles.listInset}
           onEndReached={list.loadMore}
           renderRow={renderRow}
-          empty={
-            <EmptyState
-              size="page"
-              icon="playlist"
-              title="No playlists yet"
-              body="Playlists you make or follow in Spotify show up here."
-            />
-          }
+          empty={cfg.empty}
         />
       </LibraryBody>
     </Page>
   )
 }
 
-// module-level, so the list's memoised rows see the same function on every render
-function renderRow(row: Row, { focused }: { focused: boolean }) {
-  return row.kind === 'more' ? (
-    <MoreRow failed={row.failed} focused={focused} />
-  ) : (
-    <PlaylistRow playlist={row.playlist} focused={focused} />
+function Chips({ current, knob }: { current: LibraryChip; knob: KnobNav<string> }) {
+  const theme = useTheme()
+  return (
+    <div className={styles.chips} role="group" aria-label="Library" style={accentVar(theme)}>
+      {CHIPS.map(({ chip, label }) => (
+        <Button
+          key={chip}
+          aria-pressed={chip === current}
+          variant="ghost"
+          className={`${styles.chip} ${chip === current ? styles.chipOn : ''}`}
+          {...knob.itemProps(chipKey(chip))}
+        >
+          {label}
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+function PlaylistsList(props: ChipProps) {
+  const nav = useNavigation()
+  const list = usePagedList(playlistsCache, PLAYLISTS_KEY)
+  const { items, loaded, nextOffset } = list
+  // spotify counts deleted playlists too, take out the ones we skipped
+  const read = nextOffset ?? list.total
+  const total = loaded ? list.total - Math.max(0, read - items.length) : null
+  return (
+    <ChipList<LibraryPlaylist>
+      {...props}
+      list={list as UsePagedList<LibraryPlaylist, unknown>}
+      itemKey={(p) => p.uri}
+      renderItem={(p, focused) => <PlaylistRow playlist={p} focused={focused} />}
+      onItem={(p) => nav.push({ id: 'playlist', params: { uri: p.uri, name: p.name } })}
+      subtitle={total === null ? 'Your library' : `${total} in your library`}
+      loadingLabel="Loading playlists..."
+      errorTitle="Couldn't load your playlists"
+      empty={
+        <EmptyState
+          size="page"
+          icon="playlist"
+          title="No playlists yet"
+          body="Playlists you make or follow in Spotify show up here."
+        />
+      }
+    />
+  )
+}
+
+const ITEM_NOUN: Record<LibraryKind, [string, string]> = {
+  albums: ['album', 'albums'],
+  artists: ['artist', 'artists'],
+  podcasts: ['podcast', 'podcasts'],
+}
+
+function ItemsList({ kind, ...props }: ChipProps & { kind: LibraryKind }) {
+  const nav = useNavigation()
+  const list = usePagedList(itemsCache, kind)
+  const [one, many] = ITEM_NOUN[kind]
+  const total = list.loaded ? list.total : null
+  return (
+    <ChipList<LibraryItem>
+      {...props}
+      list={list as UsePagedList<LibraryItem, unknown>}
+      itemKey={(it) => it.uri}
+      renderItem={(it, focused) => <ItemRow item={it} focused={focused} />}
+      onItem={(it) => nav.push({ id: it.type, params: { uri: it.uri, name: it.name } })}
+      subtitle={
+        total === null
+          ? 'Your library'
+          : `${total.toLocaleString('en-US')} ${total === 1 ? one : many}`
+      }
+      loadingLabel={`Loading ${many}...`}
+      errorTitle={`Couldn't load your ${many}`}
+      empty={
+        <EmptyState
+          size="page"
+          icon="playlist"
+          title={`No ${many} yet`}
+          body={`${many[0].toUpperCase()}${many.slice(1)} you save in Spotify show up here.`}
+        />
+      }
+    />
+  )
+}
+
+// refetch every open
+function RecentsList(props: ChipProps & { deviceActive: boolean }) {
+  const [fresh] = useState(() => {
+    recentsCache.clear()
+    return true
+  })
+  return fresh ? <RecentsListBody {...props} /> : null
+}
+
+function RecentsListBody({ deviceActive, ...props }: ChipProps & { deviceActive: boolean }) {
+  const list = usePagedList(recentsCache, RECENTS_KEY)
+  const play = useLibraryPlay(deviceActive)
+  return (
+    <ChipList<RecentTrack>
+      {...props}
+      list={list as UsePagedList<RecentTrack, unknown>}
+      // same song can show twice, key by position
+      itemKey={(t, i) => `${i}:${t.uri}`}
+      renderItem={(t, focused) => <RecentRow track={t} focused={focused} />}
+      // plays from its album at that song
+      onItem={(t) => t.context_uri && play({ uri: t.context_uri, skipToUri: t.uri })}
+      disabled={(t) => !t.context_uri}
+      subtitle="Recently played"
+      loadingLabel="Loading your history..."
+      errorTitle="Couldn't load your history"
+      empty={<EmptyState size="page" icon="playlist" title="Nothing played yet" />}
+    />
   )
 }
 
@@ -121,6 +316,27 @@ function PlaylistRow({ playlist, focused }: { playlist: LibraryPlaylist; focused
       subtitle={playlist.owner || undefined}
       value={playlist.track_count !== null ? songCount(playlist.track_count) : undefined}
       focused={focused}
+    />
+  )
+}
+
+function RecentRow({ track, focused }: { track: RecentTrack; focused: boolean }) {
+  return (
+    <ListRow
+      size="lg"
+      leading={
+        <Artwork
+          src={track.image_url || undefined}
+          size={LG_ART_PX}
+          radius="sm"
+          crossfade={false}
+        />
+      }
+      title={track.name}
+      subtitle={track.artist}
+      value={track.duration_ms ? formatTime(track.duration_ms) : undefined}
+      focused={focused}
+      disabled={!track.context_uri}
     />
   )
 }
