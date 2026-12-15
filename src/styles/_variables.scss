@@ -160,8 +160,11 @@ $press-scale: 0.96;
 
 $z-content: 1;
 $z-bottom-bar: 5;
-$z-screensaver: 45;
 $z-menu: 50;
+// over drops too, so double power still opens it
+$z-screensaver: 55;
+// toasts and volume still show on the clock
+$z-toast: 58;
 $z-pairing: 60;
 $z-debug: 9999;
 $z-report: 10000;
