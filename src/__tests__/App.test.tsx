@@ -287,6 +287,16 @@ describe('App', () => {
       )
     })
 
+    it('goes home from Quick access on the player', async () => {
+      const { container } = await renderIdle()
+      pushEvent('observer_track_changed', baseWire)
+      await waitFor(() => expect(currentPage(container)).toContainElement(playerView(container)))
+
+      fireEvent.click(screen.getByRole('button', { name: 'More' }))
+      fireEvent.click(await screen.findByText('Home'))
+      await waitFor(() => expect(currentPage(container)).toContainElement(homeHeading()))
+    })
+
     it('leaves Back on home alone with nothing playing', async () => {
       const { container } = await renderIdle()
       hw.back()

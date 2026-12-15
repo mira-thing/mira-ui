@@ -161,7 +161,6 @@ $accent-fallback: 205, 210, 220;
   font-size: $fs-lg;
   font-weight: $fw-medium;
   color: $text-tertiary;
-  @include truncate;
 }
 
 .chevron {
