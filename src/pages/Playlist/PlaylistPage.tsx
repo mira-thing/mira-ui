@@ -1,13 +1,28 @@
 import { useMemo, useState } from 'react'
-import { LIKED_SONGS_URI, type LibraryTrack } from '@/api/library'
+import {
+  LIKED_SONGS_URI,
+  type ContentsKind,
+  type LibraryContents,
+  type LibraryItem,
+  type LibraryPlaylist,
+  type LibraryTrack,
+} from '@/api/library'
 import { useNavigation } from '@/app/navigation'
-import { usePagedList } from '@/hooks/pagedCache'
+import { usePagedList, type PagedCache } from '@/hooks/pagedCache'
 import { useControls } from '@/hooks/useControls'
 import { useQueueActions } from '@/hooks/useQueueActions'
 import { useKnobNav } from '@/input/useKnobNav'
 import { useNotify } from '@/notify/notifyContext'
 import { useOverlayState } from '@/overlays/overlayContext'
-import { isMoreKey, moreKey, playlistCache, songCount } from '@/pages/Playlists/libraryCache'
+import {
+  contentsCache,
+  contentsKey,
+  isMoreKey,
+  moreKey,
+  playlistCache,
+  songCount,
+} from '@/pages/Playlists/libraryCache'
+import { ItemRow } from '@/pages/Playlists/ItemRow'
 import { LibraryBody, MoreRow, RETRY_KEY } from '@/pages/Playlists/LibraryStates'
 import libraryStyles from '@/pages/Playlists/LibraryStates.module.scss'
 import { Artwork } from '@/ui/Artwork'
@@ -25,11 +40,43 @@ const HEADER_ART_PX = 64
 
 type Row =
   | { kind: 'track'; key: string; track: LibraryTrack; active: boolean }
+  | { kind: 'release'; key: string; release: LibraryItem }
   | { kind: 'more'; key: string; failed: boolean }
+
+export type TrackListKind = 'playlist' | ContentsKind
+
+type Meta = LibraryPlaylist | LibraryContents
+
+function subtitleOf(
+  kind: TrackListKind,
+  meta: Meta | null | undefined,
+  total: number | null,
+): string {
+  if (!meta) return ''
+  if (kind === 'playlist') {
+    const pl = meta as LibraryPlaylist
+    return [pl.owner, pl.track_count !== null ? songCount(pl.track_count) : null]
+      .filter(Boolean)
+      .join(' · ')
+  }
+  const c = meta as LibraryContents
+  if (kind === 'album')
+    return [c.subtitle, total !== null ? songCount(total) : null].filter(Boolean).join(' · ')
+  if (kind === 'show') {
+    const eps =
+      total !== null
+        ? `${total.toLocaleString('en-US')} ${total === 1 ? 'episode' : 'episodes'}`
+        : null
+    return [c.subtitle, eps].filter(Boolean).join(' · ')
+  }
+  return c.subtitle
+}
 
 const rowKey = (row: Row) => row.key
 
 export interface PlaylistPageProps {
+  /** defaults to playlist */
+  kind?: TrackListKind
   uri: string
   /** from the list, so the header has a title before the playlist loads */
   name: string
@@ -41,15 +88,30 @@ export interface PlaylistPageProps {
 }
 
 /** One playlist: its header with Play and Shuffle, then its tracks, each opening a small sheet. */
-export function PlaylistPage({ uri, name, restoreKey, deviceActive, playing }: PlaylistPageProps) {
+export function PlaylistPage({
+  kind = 'playlist',
+  uri,
+  name,
+  restoreKey,
+  deviceActive,
+  playing,
+}: PlaylistPageProps) {
   const nav = useNavigation()
   const notify = useNotify()
   const { setShuffle } = useControls()
   const overlays = useOverlayState()
   const queue = useQueueActions()
   const play = useLibraryPlay(deviceActive)
-  const list = usePagedList(playlistCache, uri)
+  // kind is fixed per page
+  const list = usePagedList<LibraryTrack, Meta>(
+    (kind === 'playlist' ? playlistCache : contentsCache) as PagedCache<LibraryTrack, Meta>,
+    kind === 'playlist' ? uri : contentsKey(kind, uri),
+  )
   const { items, loaded, error, meta, failedFirst, hasTail, nextOffset } = list
+  const releases =
+    kind === 'artist' ? (meta as LibraryContents | null | undefined)?.releases : undefined
+  // no shuffle for shows
+  const actions = kind === 'show' ? ['play'] : ['play', 'shuffle']
   const [sheetTrack, setSheetTrack] = useState<LibraryTrack | null>(null)
 
   // primitives so a new status object doesn't rebuild every row
@@ -68,15 +130,24 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive, playing }: P
       active: isPlayingRow(track, uri, now),
     }))
     if (hasTail) out.push({ kind: 'more', key: moreKey(nextOffset), failed: !!error })
+    // releases go under top tracks
+    for (const release of releases ?? [])
+      out.push({ kind: 'release', key: `r:${release.uri}`, release })
     return out
-  }, [items, hasTail, error, nextOffset, uri, playingUri, playingUid, playingContext])
+  }, [items, hasTail, error, nextOffset, uri, playingUri, playingUid, playingContext, releases])
   const sections = useMemo<ListSection<Row>[]>(() => [{ key: 'tracks', items: rows }], [rows])
   const keys = useMemo(() => {
-    if (failedFirst) return ['play', 'shuffle', RETRY_KEY]
+    if (failedFirst) return [...actions, RETRY_KEY]
     // empty until the first page settles, so a restored focus isn't spent on the header buttons
     if (!loaded) return []
-    return ['play', 'shuffle', ...rows.map(rowKey)]
+    return [...actions, ...rows.map(rowKey)]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- kind is fixed per page
   }, [failedFirst, loaded, rows])
+  const releasesByKey = useMemo(() => {
+    const map = new Map<string, LibraryItem>()
+    for (const row of rows) if (row.kind === 'release') map.set(row.key, row.release)
+    return map
+  }, [rows])
   const tracksByKey = useMemo(() => {
     const map = new Map<string, LibraryTrack>()
     for (const row of rows) if (row.kind === 'track') map.set(row.key, row.track)
@@ -96,6 +167,11 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive, playing }: P
       return play({ uri, shuffle: key === 'shuffle' })
     }
     if (key === RETRY_KEY || isMoreKey(key)) return list.retry()
+    const release = releasesByKey.get(key)
+    if (release) {
+      nav.setFocusKey(key)
+      return nav.push({ id: 'album', params: { uri: release.uri, name: release.name } })
+    }
     const track = tracksByKey.get(key)
     if (!track) return
     nav.setFocusKey(key)
@@ -124,10 +200,7 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive, playing }: P
   }
 
   const title = meta?.name || name
-  const count = meta?.track_count ?? null
-  const subtitle = [meta?.owner, count !== null ? songCount(count) : null]
-    .filter(Boolean)
-    .join(' · ')
+  const subtitle = subtitleOf(kind, meta, loaded ? list.total : null)
 
   const header = (
     <div className={styles.header}>
@@ -136,7 +209,7 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive, playing }: P
         size={HEADER_ART_PX}
         radius="sm"
         crossfade={false}
-        fallback={uri === LIKED_SONGS_URI ? 'liked' : 'playlist'}
+        fallback={uri === LIKED_SONGS_URI ? 'liked' : kind === 'playlist' ? 'playlist' : 'none'}
       />
       <div className={styles.headerText}>
         <PageHeader
@@ -147,9 +220,11 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive, playing }: P
               <Button variant="primary" icon="play" {...knob.itemProps('play')}>
                 Play
               </Button>
-              <Button icon="shuffle" {...knob.itemProps('shuffle')}>
-                Shuffle
-              </Button>
+              {actions.includes('shuffle') ? (
+                <Button icon="shuffle" {...knob.itemProps('shuffle')}>
+                  Shuffle
+                </Button>
+              ) : null}
             </div>
           }
         />
@@ -161,7 +236,7 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive, playing }: P
     <LibraryBody
       list={list}
       loadingLabel="Loading tracks..."
-      errorTitle="Couldn't load this playlist"
+      errorTitle={`Couldn't load this ${kind === 'show' ? 'show' : kind}`}
       retry={knob.itemProps(RETRY_KEY)}
     >
       <KnobList<Row, string>
@@ -172,7 +247,13 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive, playing }: P
         className={libraryStyles.listInset}
         onEndReached={list.loadMore}
         renderRow={renderRow}
-        empty={<EmptyState size="page" icon="playlist" title="This playlist is empty" />}
+        empty={
+          <EmptyState
+            size="page"
+            icon="playlist"
+            title={kind === 'show' ? 'No episodes yet' : `This ${kind} is empty`}
+          />
+        }
       />
     </LibraryBody>
   )
@@ -192,11 +273,9 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive, playing }: P
 
 // module-level, so the list's memoised rows see the same function on every render
 function renderRow(row: Row, { focused, disabled }: { focused: boolean; disabled: boolean }) {
-  return row.kind === 'more' ? (
-    <MoreRow failed={row.failed} focused={focused} />
-  ) : (
-    <TrackRow track={row.track} focused={focused} disabled={disabled} active={row.active} />
-  )
+  if (row.kind === 'more') return <MoreRow failed={row.failed} focused={focused} />
+  if (row.kind === 'release') return <ItemRow item={row.release} focused={focused} />
+  return <TrackRow track={row.track} focused={focused} disabled={disabled} active={row.active} />
 }
 
 function TrackRow({

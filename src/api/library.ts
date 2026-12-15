@@ -80,3 +80,38 @@ export async function fetchPlaylist(
   const { tracks, total, next_offset, ...playlist } = body
   return { playlist, items: tracks, total, next_offset }
 }
+
+export type ContentsKind = 'album' | 'artist' | 'show'
+
+export interface LibraryItem {
+  uri: string
+  type: ContentsKind
+  name: string
+  subtitle: string
+  image_url: string
+}
+
+export interface LibraryContents {
+  uri: string
+  type: ContentsKind
+  name: string
+  subtitle: string
+  image_url: string
+  /** artists only, shown under top tracks */
+  releases?: LibraryItem[]
+}
+
+export async function fetchLibraryContents(
+  kind: ContentsKind,
+  uri: string,
+  offset: number,
+  limit: number,
+): Promise<LibraryPage<LibraryTrack> & { contents: LibraryContents }> {
+  const params = paging(offset, limit)
+  params.set('uri', uri)
+  const body = await getJson<
+    LibraryContents & { tracks: LibraryTrack[]; total: number; next_offset: number | null }
+  >(`/library/${kind}`, params)
+  const { tracks, total, next_offset, ...contents } = body
+  return { contents, items: tracks, total, next_offset }
+}
