@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
+import { getPreset } from '@/presets'
 import { useHardwareButtons, type UseHardwareButtonsParams } from '../useHardwareButtons'
 import { activeStatus } from '@/__tests__/fixtures/observer'
 import { hw, withRouter } from '@/__tests__/hardware'
@@ -123,6 +124,23 @@ describe('useHardwareButtons preset buttons', () => {
       expect.stringContaining('to preset 2'),
       expect.objectContaining({ variant: 'success' }),
     )
+  })
+
+  it('saves the playlist on screen over what is playing', () => {
+    localStorage.clear()
+    const p = params({
+      status: playing,
+      browsedContext: () => ({ uri: 'spotify:playlist:shown', name: 'Shown List' }),
+    })
+    renderHook(() => useHardwareButtons(p))
+
+    hold(false)
+    advance(2000)
+    hold(true)
+
+    expect(getPreset(2)).toEqual({ contextUri: 'spotify:playlist:shown', label: 'Shown List' })
+    expect(p.notify).toHaveBeenCalledWith('Saved "Shown List" to preset 2', expect.anything())
+    expect(p.playContext).not.toHaveBeenCalled()
   })
 })
 
