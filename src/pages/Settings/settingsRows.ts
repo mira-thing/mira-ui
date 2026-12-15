@@ -11,8 +11,9 @@ import {
 import type { IconName } from '@/ui/icons'
 
 export type SliderKey = 'display' | 'brightness' | 'volume' | 'lyricSync'
+export type ToggleKey = 'clockOffline'
 export type LinkKey = 'bluetooth'
-export type SettingKey = SliderKey | LinkKey
+export type SettingKey = SliderKey | ToggleKey | LinkKey
 
 export const OFFSET_MIN = -500
 export const OFFSET_MAX = 500
@@ -83,16 +84,36 @@ export const SLIDERS: Record<SliderKey, SliderDef> = {
   },
 }
 
+export interface ToggleDef {
+  label: string
+  icon: IconName
+  detail?: string
+  read: (s: Settings) => boolean
+  write: (on: boolean) => Partial<Settings>
+}
+
+export const TOGGLES: Record<ToggleKey, ToggleDef> = {
+  clockOffline: {
+    label: 'Clock when offline',
+    icon: 'clock',
+    detail: 'After 10 minutes without a connection',
+    read: (s) => s.clockWhenOffline,
+    write: (on) => ({ clockWhenOffline: on }),
+  },
+}
+
 /** knob order. lyrics, karaoke and mic are in quick access */
 export const ORDER: readonly SettingKey[] = [
   'display',
   'brightness',
   'volume',
   'lyricSync',
+  'clockOffline',
   'bluetooth',
 ]
 
 export const isSlider = (k: SettingKey): k is SliderKey => k in SLIDERS
+export const isToggle = (k: SettingKey): k is ToggleKey => k in TOGGLES
 
 export function stepSlider(def: SliderDef, value: number, dir: 1 | -1): number {
   return Math.max(def.min, Math.min(def.max, value + dir * def.step))
