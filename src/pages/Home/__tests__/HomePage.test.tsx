@@ -1,21 +1,12 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { hw, withRouter } from '@/__tests__/hardware'
 import { NavigationContext, type Navigation } from '@/app/navigation'
 import type { Overlays } from '@/hooks/useOverlays'
-import { useKnobNav } from '@/input/useKnobNav'
 import { OverlayContext } from '@/overlays/overlayContext'
 import { HomePage, type HomePageProps } from '../HomePage'
 import { homeCards, type HomeCardsInput } from '../homeCards'
-
-// counts the page's own renders, which the header clock must not cause
-vi.mock('@/input/useKnobNav', async (importOriginal) => {
-  const mod = await importOriginal<{ useKnobNav: typeof useKnobNav }>()
-  return { ...mod, useKnobNav: vi.fn(mod.useKnobNav) }
-})
-
-const track = { title: 'Song', artist: 'Artist', art: '', djFallback: false }
 
 function setup(over: Partial<HomePageProps> = {}, { busy = false } = {}) {
   const nav: Navigation = {
@@ -25,7 +16,6 @@ function setup(over: Partial<HomePageProps> = {}, { busy = false } = {}) {
     setFocusKey: vi.fn(),
   }
   const overlays = { open: vi.fn(), busy } as unknown as Overlays
-  const onResume = vi.fn()
   const wrapper = ({ children }: { children: ReactNode }) =>
     withRouter({
       children: (
@@ -34,46 +24,29 @@ function setup(over: Partial<HomePageProps> = {}, { busy = false } = {}) {
         </OverlayContext.Provider>
       ),
     })
-  render(
-    <HomePage
-      nowPlaying={null}
-      connected
-      deviceName={null}
-      deviceCount={0}
-      queueSummary="Nothing queued"
-      btDeviceName={null}
-      onResume={onResume}
-      utcOffsetMin={null}
-      {...over}
-    />,
-    { wrapper },
-  )
-  return { nav, overlays, onResume }
+  const props: HomePageProps = {
+    deviceName: null,
+    deviceCount: 0,
+    queueSummary: 'Nothing queued',
+    btDeviceName: null,
+    onOpenBar: vi.fn(),
+    onBarFocus: vi.fn(),
+    barFocusRequest: 0,
+    ...over,
+  }
+  const view = render(<HomePage {...props} />, { wrapper })
+  return { nav, overlays, props, view }
 }
 
 const card = (name: RegExp) => screen.getByRole('option', { name })
 
 describe('homeCards', () => {
   const input: HomeCardsInput = {
-    nowPlaying: null,
     deviceName: null,
     deviceCount: 0,
     queueSummary: 'Nothing queued',
     btDeviceName: null,
   }
-
-  it('leads with resume while idle, and with the track while playing', () => {
-    expect(homeCards(input).map((c) => c.key)).toEqual([
-      'resume',
-      'playlists',
-      'queue',
-      'devices',
-      'bluetooth',
-      'settings',
-    ])
-    const [first] = homeCards({ ...input, nowPlaying: track })
-    expect(first).toMatchObject({ key: 'now-playing', title: 'Song', subtitle: 'Artist', track })
-  })
 
   it('names the device playing, else how many are in reach', () => {
     const devices = (over: Partial<HomeCardsInput>) =>
@@ -90,35 +63,31 @@ describe('homeCards', () => {
 })
 
 describe('HomePage', () => {
-  it('says nothing is playing, or that it is reconnecting', () => {
-    setup()
-    expect(screen.getByRole('heading', { name: 'Mira' })).toBeInTheDocument()
-    expect(screen.getByText('Nothing playing')).toBeInTheDocument()
-  })
-
-  it('says where it is playing', () => {
-    setup({ nowPlaying: track, deviceName: 'Pixel' })
-    expect(screen.getByText('Playing on Pixel')).toBeInTheDocument()
-  })
-
-  it('resumes from the first card on a knob press', () => {
-    const { onResume } = setup()
-    hw.press()
-    expect(onResume).toHaveBeenCalledTimes(1)
-  })
-
-  it('returns to the player from the now-playing card', () => {
-    const { nav } = setup({ nowPlaying: track })
-    hw.press()
-    expect(nav.push).toHaveBeenCalledWith({ id: 'player' })
-  })
-
   it('pushes playlists and queue as pages', () => {
     const { nav } = setup()
     fireEvent.click(card(/Playlists/))
     expect(nav.push).toHaveBeenLastCalledWith({ id: 'playlists' })
     fireEvent.click(card(/Queue/))
     expect(nav.push).toHaveBeenLastCalledWith({ id: 'queue' })
+  })
+
+  it('turns from the first card onto the bar, where a press opens the player', () => {
+    const { props } = setup()
+    hw.turn(-1)
+    expect(props.onBarFocus).toHaveBeenLastCalledWith(true)
+    const selected = screen
+      .getAllByRole('option')
+      .filter((o) => o.getAttribute('aria-selected') === 'true')
+    expect(selected).toHaveLength(0)
+    hw.press()
+    expect(props.onOpenBar).toHaveBeenCalledTimes(1)
+  })
+
+  it('lands on the bar when asked, as on leaving the player', () => {
+    const { props, view } = setup()
+    expect(props.onBarFocus).toHaveBeenLastCalledWith(false)
+    view.rerender(<HomePage {...props} barFocusRequest={1} />)
+    expect(props.onBarFocus).toHaveBeenLastCalledWith(true)
   })
 
   it('opens devices, bluetooth and settings as overlays', () => {
@@ -131,36 +100,16 @@ describe('HomePage', () => {
 
   it('walks the cards with the knob', () => {
     const { nav } = setup()
-    hw.turn(1)
     expect(card(/Playlists/)).toHaveAttribute('aria-selected', 'true')
+    hw.turn(1)
+    expect(card(/Queue/)).toHaveAttribute('aria-selected', 'true')
     hw.press()
-    expect(nav.push).toHaveBeenCalledWith({ id: 'playlists' })
+    expect(nav.push).toHaveBeenCalledWith({ id: 'queue' })
   })
 
   it('lets the knob through while an overlay is up', () => {
-    const { onResume } = setup({}, { busy: true })
+    const { nav } = setup({}, { busy: true })
     hw.press()
-    expect(onResume).not.toHaveBeenCalled()
-  })
-})
-
-describe('HomePage clock', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('shows the time in the header, turning over on the minute without re-rendering the page', () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date(2026, 10, 14, 21, 4, 30))
-    setup()
-    const clock = screen.getByTestId('home-clock')
-    expect(clock).toHaveTextContent('9:04PM')
-    const renders = vi.mocked(useKnobNav).mock.calls.length
-
-    act(() => vi.advanceTimersByTime(29_000))
-    expect(clock).toHaveTextContent('9:04PM')
-    act(() => vi.advanceTimersByTime(1_000))
-    expect(clock).toHaveTextContent('9:05PM')
-    expect(vi.mocked(useKnobNav).mock.calls.length).toBe(renders)
+    expect(nav.push).not.toHaveBeenCalled()
   })
 })

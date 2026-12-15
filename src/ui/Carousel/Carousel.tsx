@@ -14,6 +14,8 @@ export interface CarouselProps<T, K extends string> {
   nav: KnobNav<K>
   /** the focused item's inset from the left edge, in layout px; also the padding at each end */
   leadPx?: number
+  /** aria label */
+  label?: string
   className?: string
 }
 
@@ -34,6 +36,7 @@ export function Carousel<T, K extends string>({
   renderItem,
   nav,
   leadPx = DEFAULT_LEAD_PX,
+  label,
   className,
 }: CarouselProps<T, K>) {
   const viewport = useRef<HTMLDivElement>(null)
@@ -216,6 +219,7 @@ export function Carousel<T, K extends string>({
         ref={track}
         className={styles.track}
         role="listbox"
+        aria-label={label}
         aria-orientation="horizontal"
         style={{ paddingLeft: leadPx, paddingRight: leadPx }}
       >

@@ -2,6 +2,8 @@
   width: 100%;
   height: 100%;
   padding: $pad-y $pad-x;
+  // room for the bar
+  padding-bottom: calc(#{$pad-y} + var(--footer-reserve, 0px));
   @include column;
 }
 

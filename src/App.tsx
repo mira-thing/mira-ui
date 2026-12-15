@@ -65,6 +65,7 @@ import { useUtcOffset } from '@/hooks/useUtcOffset'
 import { resumeLastDevice } from '@/api/client'
 import type { ObserverStatus, ObserverStatusActive, QueueTrack } from '@/api/types'
 import { initSettings, useSettings } from '@/settings'
+import { NowPlayingBar } from '@/ui/NowPlayingBar'
 import styles from './App.module.scss'
 
 const IDLE_STATUS: ObserverStatus = { active: false, message: 'no session' }
@@ -322,6 +323,16 @@ function AppContent() {
   const playingRef = useRef(false)
   const rootOnly = pages.depth === 1
   const pushRootPage = pages.push
+
+  // leaving the player lands on the bar
+  const currentPageId = pages.current.id
+  const [barFocused, setBarFocused] = useState(false)
+  const [barFocusRequest, setBarFocusRequest] = useState(0)
+  const [lastPageId, setLastPageId] = useState(currentPageId)
+  if (lastPageId !== currentPageId) {
+    setLastPageId(currentPageId)
+    if (lastPageId === 'player' && currentPageId === 'home') setBarFocusRequest((n) => n + 1)
+  }
 
   // hardware back button
   const goBack = useCallback(() => {
@@ -740,19 +751,20 @@ function AppContent() {
     const theme = playerLeft ? null : presented
     const upNext = playing ? (presentedStatus?.next_tracks ?? NO_TRACKS) : NO_TRACKS
 
+    const openFromBar = shown ? () => pages.push({ id: 'player' }) : resumeLast
+
     const renderPage = (entry: PageEntry) => {
       switch (entry.id) {
         case 'home':
           return (
             <HomePage
-              nowPlaying={shown}
-              connected={connected}
+              onOpenBar={openFromBar}
+              onBarFocus={setBarFocused}
+              barFocusRequest={barFocusRequest}
               deviceName={playing ? (playerStatus?.device_name ?? null) : null}
               deviceCount={connectDevices.length}
               queueSummary={upNextSummary(upNext)}
               btDeviceName={btConnectedDevice?.name ?? null}
-              onResume={resumeLast}
-              utcOffsetMin={utcOffsetMin}
             />
           )
         case 'player':
@@ -789,6 +801,23 @@ function AppContent() {
       }
     }
 
+    // not on the player, it has its own
+    const footer =
+      forcedPage === null && pages.current.id !== 'player' ? (
+        <NowPlayingBar
+          title={shown?.title ?? null}
+          idleTitle={connected ? undefined : 'Reconnecting...'}
+          artist={shown?.artist}
+          art={shown?.art}
+          fallback={shown?.djFallback ? 'dj' : 'none'}
+          isPaused={statusActive ? controls.isPaused : true}
+          utcOffsetMin={utcOffsetMin}
+          onOpen={openFromBar}
+          onPlayPause={onHardwarePlayPause}
+          focused={barFocused && pages.current.id === 'home' && !overlayBusy}
+        />
+      ) : null
+
     return (
       <RouteBackContext.Provider value={routeBack}>
         <NavigationContext.Provider value={navigation}>
@@ -800,6 +829,7 @@ function AppContent() {
             onBack={pages.pop}
             renderPage={renderPage}
             overlays={globalOverlays}
+            footer={footer}
             theme={theme ? { art: theme.art, narrating: theme.djFallback } : undefined}
             paintKey={String(artSizeFor(settings.uiScalePct))}
             slideIn={SLIDE_IN_PAGES}

@@ -1,0 +1,89 @@
+.bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 72px;
+  padding: $s-2 $s-2 $s-2 $s-2;
+
+  // knob focus, drawn inside so it doesn't clip
+  &::after {
+    content: '';
+    position: absolute;
+    @include inset-0;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 0 0 1.5px rgba(255, 255, 255, 0.42),
+      inset 0 0 18px rgba(255, 255, 255, 0.06);
+    opacity: 0;
+    transition: opacity 260ms $ease-standard;
+    pointer-events: none;
+  }
+}
+
+.focused::after {
+  opacity: 1;
+}
+
+.open {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding-right: $s-3;
+  border-radius: $r-art;
+  text-align: left;
+  @include flex-gap-x($s-3);
+
+  &:active {
+    background: rgba(255, 255, 255, 0.07);
+  }
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+}
+
+// artist gives up width before the title
+.title {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 62%;
+  font-size: $fs-2xl;
+  font-weight: $fw-bold;
+  color: $text-primary;
+  @include truncate;
+}
+
+.dot {
+  flex: none;
+  margin: 0 $s-2;
+  color: $text-quaternary;
+}
+
+.artist {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: $fs-xl;
+  color: $text-secondary;
+  @include truncate;
+}
+
+.clock {
+  flex: none;
+  margin: 0 $s-3;
+  font-size: $fs-2xl;
+  font-weight: $fw-semibold;
+  color: $text-primary;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ampm {
+  margin-left: $s-1;
+  font-size: $fs-md;
+  color: $text-secondary;
+}

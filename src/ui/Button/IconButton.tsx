@@ -2,10 +2,16 @@ import type { ReactNode } from 'react'
 import { Icon, type IconName } from '@/ui/icons'
 import styles from './IconButton.module.scss'
 
-export type IconButtonSize = 'xs' | 'sm' | 'md' | 'lg'
+export type IconButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'disc'
 
-const SIZE_CLASS = { xs: styles.btnXs, sm: styles.btnSm, md: styles.btnMd, lg: styles.btnLg }
-const ICON_SIZE = { xs: 32, sm: 43, md: 28, lg: 36 }
+const SIZE_CLASS = {
+  xs: styles.btnXs,
+  sm: styles.btnSm,
+  md: styles.btnMd,
+  lg: styles.btnLg,
+  disc: `${styles.btnLg} ${styles.btnDisc}`,
+}
+const ICON_SIZE = { xs: 32, sm: 43, md: 28, lg: 36, disc: 26 }
 
 export interface IconButtonProps {
   /** a registry name renders at the size's default; pass a node to size it yourself */

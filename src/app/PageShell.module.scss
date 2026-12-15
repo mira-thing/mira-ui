@@ -48,3 +48,16 @@
 .pageInactive.pageUnderSlideIn {
   transition: none;
 }
+
+// keep in sync with NOW_PLAYING_BAR_RESERVE_PX
+.withFooter {
+  --footer-reserve: 84px;
+}
+
+.footer {
+  position: absolute;
+  right: $pad-x;
+  bottom: $pad-y;
+  left: $pad-x;
+  z-index: $z-bottom-bar;
+}
