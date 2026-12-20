@@ -23,7 +23,11 @@ export const QUEUE_VIEW_CAP = 80
 export async function fetchQueue(signal?: AbortSignal): Promise<QueueView> {
   const res = await fetch(`${API_BASE}/player/queue`, { signal, cache: 'no-store' })
   if (!res.ok) throw new Error(`player/queue ${res.status}`)
-  return (await readJson(res)) as QueueView
+  const body = (await readJson(res)) as Partial<QueueView> | null
+  if (!Array.isArray(body?.queued) || !Array.isArray(body?.next)) {
+    throw new Error('player/queue: not a queue')
+  }
+  return body as QueueView
 }
 
 export async function skipToQueued(uri: string, uid?: string): Promise<void> {

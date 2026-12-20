@@ -216,7 +216,8 @@ describe('QueuePage', () => {
 
       expect(rows().map((r) => r.textContent)).toEqual(['Song 1Artist 1', 'Song 2Artist 2'])
       fireEvent.click(rows()[1])
-      await waitFor(() => expect(skips).toEqual([{ uri: 'spotify:track:t2' }]))
+      await act(() => new Promise((r) => setTimeout(r, 20)))
+      expect(skips).toEqual([])
     })
   })
 })

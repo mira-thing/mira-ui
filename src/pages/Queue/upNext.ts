@@ -21,10 +21,10 @@ const isTrack = (t: QueueTrack) => !isNarrationUri(t.uri)
 export function upNextItems(tracks: readonly UpNextTrack[]): UpNextItem[] {
   const seen = new Map<string, number>()
   return tracks.filter(isTrack).map((track) => {
-    if (track.uid) return { key: `u:${track.uid}`, track }
-    const nth = seen.get(track.uri) ?? 0
-    seen.set(track.uri, nth + 1)
-    return { key: `${track.uri}#${nth}`, track }
+    const id = track.uid ? `u:${track.uid}` : track.uri
+    const nth = seen.get(id) ?? 0
+    seen.set(id, nth + 1)
+    return { key: `${id}#${nth}`, track }
   })
 }
 

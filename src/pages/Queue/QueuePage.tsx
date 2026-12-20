@@ -65,7 +65,7 @@ export function QueuePage({ nowPlaying, upNext, queueKey }: QueuePageProps) {
       })
   }
   // an empty list still keeps the knob off the volume
-  const nav = useKnobNav({ keys, onSelect: jump, enabled: !overlays.busy })
+  const nav = useKnobNav({ keys, onSelect: view ? jump : () => {}, enabled: !overlays.busy })
 
   // now playing is in the bar
   const header = (

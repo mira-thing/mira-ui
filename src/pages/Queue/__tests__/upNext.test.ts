@@ -48,7 +48,7 @@ describe('the full queue', () => {
   it('keys rows by uid when the daemon gives one', () => {
     const a = { ...t('spotify:track:a'), uid: 'u1' }
     const b = { ...t('spotify:track:a'), uid: 'u2' }
-    expect(upNextItems([a, b]).map((i) => i.key)).toEqual(['u:u1', 'u:u2'])
+    expect(upNextItems([a, b]).map((i) => i.key)).toEqual(['u:u1#0', 'u:u2#0'])
   })
 
   it('counts exactly until the daemon cap', () => {
