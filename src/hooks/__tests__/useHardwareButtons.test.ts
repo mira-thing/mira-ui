@@ -127,7 +127,6 @@ describe('useHardwareButtons preset buttons', () => {
   })
 
   it('saves the playlist on screen over what is playing', () => {
-    localStorage.clear()
     const p = params({
       status: playing,
       browsedContext: () => ({ uri: 'spotify:playlist:shown', name: 'Shown List' }),

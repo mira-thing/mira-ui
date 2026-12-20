@@ -1,6 +1,6 @@
 // Physical preset buttons (Digit1-4 on the Car Thing).
 //
-// Short press plays the slot's context, long press saves the context of whatever is playing
+// Short press plays the slot's context, long press saves the page on screen, else what's playing
 // Preset 1 defaults to Liked Songs, 2-4 start empty.
 // DJ is stored as its playlist uri like any other context, but the press does one of two
 // things: with no set playing the daemon starts one from that uri, and with a set already
@@ -26,7 +26,7 @@ export function getPreset(index: number): PresetConfig | null {
   return getSettings().presets[index] ?? DEFAULTS[index] ?? null
 }
 
-// called on long-press to assign the currently-playing context to a slot
+// long-press saves the page on screen, else what's playing
 export function setPreset(index: number, config: PresetConfig): void {
   updateSettings({ presets: { ...getSettings().presets, [index]: config } })
 }

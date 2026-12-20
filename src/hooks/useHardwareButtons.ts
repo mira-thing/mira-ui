@@ -37,8 +37,8 @@ export interface UseHardwareButtonsParams {
   setVolume: (volume: number, relative?: boolean) => Promise<void> | void
   // play a context (used by preset buttons)
   playContext: (uri: string) => Promise<void> | void
-  // a DJ set is playing: a long-press saves the slot as DJ, and a short press on a DJ slot
-  // becomes a retry rather than a fresh start
+  // a DJ set is playing: a long-press with no page on screen saves the slot as DJ, and a short
+  // press on a DJ slot becomes a retry rather than a fresh start
   inDJSet: boolean
   // the DJ is mid-sentence, so the retry is ignored
   djNarrating: boolean
@@ -228,7 +228,7 @@ export function useHardwareButtons({
 
   // preset buttons
   // short press = play the assigned context
-  // hold for 2s = save current context to the slot
+  // hold for 2s = save the page on screen, else what's playing
   useEffect(() => {
     const holdTimers: Record<string, number> = {}
     const saved: Record<string, boolean> = {}
