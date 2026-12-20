@@ -57,7 +57,10 @@
 
 .animating,
 .animating .maskRight,
-.animating .inner {
+.animating .inner,
+.synced[data-run],
+.synced[data-run] .maskRight,
+.synced[data-run] .inner {
   animation-play-state: var(--player-marquee-state, running);
 }
 

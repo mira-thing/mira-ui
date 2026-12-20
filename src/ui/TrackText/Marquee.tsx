@@ -1,15 +1,12 @@
 import { memo, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useUiScale } from '@/uiScale'
-import { MarqueeSyncContext } from './marqueeSync'
+import { MarqueeSyncContext, sharedCycleMs } from './marqueeSync'
 import styles from './Marquee.module.scss'
 
 interface Props {
   text: string
   className?: string
 }
-
-const SLIDE_PX_PER_SEC = 35
-const SLIDE_PHASE_RATIO = 0.32
 
 let nextSyncId = 1
 
@@ -39,9 +36,11 @@ function MarqueeImpl({ text, className }: Props) {
       return
     }
     if (overflow > 4) {
-      const duration = Math.max(6, overflow / (SLIDE_PX_PER_SEC * SLIDE_PHASE_RATIO))
       wrap.style.setProperty('--marquee-distance', `-${overflow}px`)
-      wrap.style.setProperty('--marquee-duration', `${duration.toFixed(1)}s`)
+      wrap.style.setProperty(
+        '--marquee-duration',
+        `${(sharedCycleMs([overflow]) / 1000).toFixed(1)}s`,
+      )
       setAnimate(true)
     } else {
       setAnimate(false)
