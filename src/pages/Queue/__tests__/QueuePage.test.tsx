@@ -180,7 +180,7 @@ describe('QueuePage', () => {
 
     it('jumps to a picked row by its uri and uid', async () => {
       const { skips } = serveQueue([view([], [entry(1), entry(2)])])
-      setup({ upNext: [track(1), track(2)], queueKey: 'a' })
+      setup({ upNext: [], queueKey: 'a' })
       await waitFor(() => expect(rows()[0]).toHaveTextContent('Song 1'))
 
       fireEvent.click(rows()[1])
@@ -189,7 +189,7 @@ describe('QueuePage', () => {
 
     it('says so when the jump fails', async () => {
       serveQueue([view([], [entry(1)])], { skipStatus: 500 })
-      const { notify } = setup({ upNext: [track(1)], queueKey: 'a' })
+      const { notify } = setup({ upNext: [], queueKey: 'a' })
       await waitFor(() => expect(rows()).toHaveLength(1))
 
       hw.press()
