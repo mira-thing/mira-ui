@@ -182,7 +182,6 @@ describe('App', () => {
         expect.stringContaining('Playlists'),
         expect.stringContaining('Queue'),
         expect.stringContaining('Devices'),
-        expect.stringContaining('Bluetooth'),
         expect.stringContaining('Settings'),
       ])
     })
@@ -411,7 +410,7 @@ describe('App', () => {
     }
 
     it('renders the player and every overlay inside the page shell', async () => {
-      const { container } = renderForced('settings')
+      const { container } = renderForced('menu')
 
       const dialog = await screen.findByRole('dialog')
       const shell = container.querySelector('.shell')
@@ -420,7 +419,7 @@ describe('App', () => {
     })
 
     // closing only the real flag would leave the forced one holding it open
-    it.each(['menu', 'power-menu', 'settings', 'bluetooth-menu'] as const)(
+    it.each(['menu', 'power-menu', 'bluetooth-menu'] as const)(
       'drops the override when back closes a forced %s',
       async (forced) => {
         const { setForced } = renderForced(forced)

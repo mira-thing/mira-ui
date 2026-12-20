@@ -8,6 +8,7 @@ export interface PageParams {
   /** `name` lets the header draw before the playlist loads */
   playlist: { uri: string; name: string }
   queue: undefined
+  settings: undefined
   'ui-kit': undefined
 }
 
