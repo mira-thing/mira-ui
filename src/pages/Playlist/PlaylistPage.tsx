@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { LIKED_SONGS_URI, type LibraryTrack } from '@/api/library'
 import { useNavigation } from '@/app/navigation'
 import { usePagedList } from '@/hooks/pagedCache'
@@ -83,11 +83,27 @@ export function PlaylistPage({ uri, name, restoreKey, deviceActive, playing }: P
     return map
   }, [rows])
 
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
   const select = (key: string) => {
     // already playing from here, turn shuffle on instead of restarting the song
-    if (key === 'shuffle' && isPlayingContext(uri, playing?.contextUri)) {
+    if (
+      key === 'shuffle' &&
+      deviceActive &&
+      playing &&
+      !playing.paused &&
+      isPlayingContext(uri, playing.contextUri)
+    ) {
       void setShuffle(true).then(
-        () => nav.push({ id: 'player' }),
+        () => {
+          if (mounted.current) nav.push({ id: 'player' })
+        },
         () => notify("Couldn't turn on shuffle", { variant: 'error' }),
       )
       return

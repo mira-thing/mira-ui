@@ -64,7 +64,7 @@ export function refreshPresetLabels(contextUri: string, contextName: string): vo
 function labelFromUri(uri: string): string {
   if (uri === DJ_PLAYLIST_URI) return 'DJ'
   // the alias, or our own collection uri while it plays
-  if (/^spotify:(user:[^:]+:)?collection/.test(uri)) return 'Liked Songs'
+  if (/^spotify:(collection(:tracks)?|user:[^:]+:collection)$/.test(uri)) return 'Liked Songs'
   if (uri.includes(':playlist:')) return 'Playlist'
   if (uri.includes(':album:')) return 'Album'
   if (uri.includes(':artist:')) return 'Artist'

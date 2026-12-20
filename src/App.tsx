@@ -808,6 +808,7 @@ function AppContent() {
                       uri: liveTrack.track_uri,
                       uid: liveTrack.track_uid,
                       contextUri: liveTrack.context_uri,
+                      paused: liveTrack.is_paused,
                     }
                   : null
               }

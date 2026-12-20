@@ -4,6 +4,7 @@ export interface PlayingTrack {
   uri: string
   uid?: string
   contextUri: string
+  paused?: boolean
 }
 
 // liked songs plays as the account's collection uri
