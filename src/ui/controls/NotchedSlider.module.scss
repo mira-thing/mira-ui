@@ -81,8 +81,7 @@
   left: 0;
   height: 6px;
   border-radius: $r-pill;
-  // theme accent if set, else quick access white
-  background: rgb(var(--theme-accent, 205, 210, 220));
+  background: rgb(var(--theme-accent, #{$accent-fallback}));
   transition: width $dur-fast $ease-standard;
 }
 
