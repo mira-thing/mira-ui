@@ -26,7 +26,7 @@ $thumb: $track-h - 2 * $thumb-gap;
 }
 
 .on {
-  background: $accent;
+  background: rgba(var(--theme-accent, #{$accent-fallback}), 0.62);
 
   .thumb {
     transform: translateX($track-w - $thumb - 2 * $thumb-gap);
