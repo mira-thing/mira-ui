@@ -77,7 +77,7 @@
   }
 
   .title {
-    font-size: 24px;
+    @include type(title);
     font-weight: $fw-semibold;
   }
 

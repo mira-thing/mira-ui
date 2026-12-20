@@ -15,11 +15,9 @@
 .title {
   color: $text-primary;
   @include type(title-lg);
-  font-weight: $fw-bold;
   @include truncate;
 }
 
-// 16px floor
 .subtitle {
   color: $text-secondary;
   @include type(body);
