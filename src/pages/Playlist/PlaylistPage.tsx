@@ -192,7 +192,12 @@ export function PlaylistPage({
   const closeSheet = () => setSheetTrack(null)
   const playFromHere = (track: LibraryTrack) => {
     closeSheet()
-    play({ uri, skipToUri: track.uri, skipToUid: track.uid })
+    play({
+      uri,
+      skipToUri: track.uri,
+      skipToUid: track.uid,
+      shuffle: kind === 'show' ? false : undefined,
+    })
   }
   const addToQueue = (track: LibraryTrack) => {
     closeSheet()
@@ -236,7 +241,7 @@ export function PlaylistPage({
     <LibraryBody
       list={list}
       loadingLabel="Loading tracks..."
-      errorTitle={`Couldn't load this ${kind === 'show' ? 'show' : kind}`}
+      errorTitle={`Couldn't load this ${kind}`}
       retry={knob.itemProps(RETRY_KEY)}
     >
       <KnobList<Row, string>
