@@ -51,11 +51,14 @@
 .title {
   flex: 0 0 auto;
   min-width: 0;
-  max-width: 62%;
   font-size: $fs-2xl;
   font-weight: $fw-bold;
   color: $text-primary;
   @include truncate;
+
+  &:not(:last-child) {
+    max-width: 62%;
+  }
 }
 
 .dot {

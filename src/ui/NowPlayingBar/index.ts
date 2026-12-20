@@ -1,1 +1,1 @@
-export { NOW_PLAYING_BAR_RESERVE_PX, NowPlayingBar, type NowPlayingBarProps } from './NowPlayingBar'
+export { NowPlayingBar, type NowPlayingBarProps } from './NowPlayingBar'

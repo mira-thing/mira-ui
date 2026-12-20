@@ -805,15 +805,15 @@ function AppContent() {
     const footer =
       forcedPage === null && pages.current.id !== 'player' ? (
         <NowPlayingBar
-          title={shown?.title ?? null}
-          idleTitle={connected ? undefined : 'Reconnecting...'}
+          title={connected && !reconnecting ? (shown?.title ?? null) : null}
+          idleTitle={connected && !reconnecting ? undefined : 'Reconnecting...'}
           artist={shown?.artist}
           art={shown?.art}
           fallback={shown?.djFallback ? 'dj' : 'none'}
-          isPaused={statusActive ? controls.isPaused : true}
+          isPaused={shown ? controls.isPaused : true}
           utcOffsetMin={utcOffsetMin}
           onOpen={openFromBar}
-          onPlayPause={onHardwarePlayPause}
+          onPlayPause={shown ? onPlayPauseActive : resumeLast}
           focused={barFocused && pages.current.id === 'home' && !overlayBusy}
         />
       ) : null

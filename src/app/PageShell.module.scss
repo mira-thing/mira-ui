@@ -49,7 +49,7 @@
   transition: none;
 }
 
-// keep in sync with NOW_PLAYING_BAR_RESERVE_PX
+// the now playing bar's 72px plus its gap
 .withFooter {
   --footer-reserve: 84px;
 }

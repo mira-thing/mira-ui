@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { useNavigation } from '@/app/navigation'
 import { useKnobNav, type KnobNav } from '@/input/useKnobNav'
 import { useOverlayState } from '@/overlays/overlayContext'
@@ -72,8 +72,11 @@ export function HomePage({
   useEffect(() => () => onBarFocus(false), [onBarFocus])
 
   const focusBar = useEffectEvent(() => knob.setFocus('bar'))
+  const handledRequest = useRef(barFocusRequest)
   useEffect(() => {
-    if (barFocusRequest > 0) focusBar()
+    if (barFocusRequest === handledRequest.current) return
+    handledRequest.current = barFocusRequest
+    focusBar()
   }, [barFocusRequest])
 
   // no card focused while on the bar

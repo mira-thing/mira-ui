@@ -6,9 +6,6 @@ import { Surface } from '@/ui/Surface'
 import { clockParts } from '@/utils/clock'
 import styles from './NowPlayingBar.module.scss'
 
-/** keep in sync with --footer-reserve */
-export const NOW_PLAYING_BAR_RESERVE_PX = 84
-
 export interface NowPlayingBarProps {
   /** null = nothing playing, the bar resumes */
   title: string | null
