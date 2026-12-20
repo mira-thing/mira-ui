@@ -51,9 +51,6 @@ function props(over: Partial<PageProps> = {}): PageProps {
   }
 }
 
-// the page reads the stack through useOverlayState, which throws outside a
-// provider. a real stack rather than a fake, so "More opens the menu" asserts
-// on the menu actually arriving
 // settings opens as a page
 const nav: Navigation = {
   push: vi.fn(),
@@ -62,6 +59,9 @@ const nav: Navigation = {
   setFocusKey: vi.fn(),
 }
 
+// the page reads the stack through useOverlayState, which throws outside a
+// provider. a real stack rather than a fake, so "More opens the menu" asserts
+// on the menu actually arriving
 function Harness({ children }: { children: ReactNode }) {
   const overlays = useOverlays()
   return (

@@ -1,6 +1,7 @@
 import {
   BRIGHTNESS_MAX,
   BRIGHTNESS_MIN,
+  UI_SCALE_DEFAULT,
   UI_SCALE_MAX,
   UI_SCALE_MIN,
   UI_SCALE_STEP,
@@ -42,7 +43,7 @@ export const SLIDERS: Record<SliderKey, SliderDef> = {
     min: UI_SCALE_MIN,
     max: UI_SCALE_MAX,
     step: UI_SCALE_STEP,
-    defaultValue: 100,
+    defaultValue: UI_SCALE_DEFAULT,
     read: (s) => s.uiScalePct,
     write: (v) => ({ uiScalePct: v }),
     format: (v) => `${v}%`,

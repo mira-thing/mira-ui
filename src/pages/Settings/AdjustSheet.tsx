@@ -3,6 +3,7 @@ import { useRouteBack } from '@/app/routeBack'
 import { MenuSheet } from '@/components/Menu'
 import { Layer } from '@/input/router'
 import { useKnobScope } from '@/input/useKnobScope'
+import { useOverlayState } from '@/overlays/overlayContext'
 import { getSettings, updateSettings, useSettings } from '@/settings'
 import { accentVar, useTheme } from '@/theme/theme'
 import { NotchedSlider, Switch } from '@/ui/controls'
@@ -29,11 +30,17 @@ export function AdjustSheet({ slider, phoneVolume, onClose }: AdjustSheetProps) 
 
   // display size resizes this sheet, so only commit on release
   const [preview, setPreview] = useState<number | null>(null)
+  const [previewFor, setPreviewFor] = useState(slider)
+  if (slider !== previewFor) {
+    setPreviewFor(slider)
+    setPreview(null)
+  }
   const value = preview ?? def.read(settings)
 
+  const overlays = useOverlayState()
   useKnobScope({
     layer: Layer.modal,
-    enabled: open,
+    enabled: open && !overlays.busy,
     onStep: (dir) => {
       if (locked) return
       updateSettings(def.write(stepSlider(def, def.read(getSettings()), dir)))

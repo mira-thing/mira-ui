@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hw, withRouter } from '@/__tests__/hardware'
+import type { Overlays } from '@/hooks/useOverlays'
+import { OverlayContext } from '@/overlays/overlayContext'
 import { __resetSettings, getSettings, updateSettings } from '@/settings'
 import { AdjustSheet, type AdjustSheetProps } from '../AdjustSheet'
 
@@ -40,7 +43,12 @@ function setup(over: Partial<AdjustSheetProps> = {}) {
     onClose: vi.fn(),
     ...over,
   }
-  const view = render(<AdjustSheet {...props} />, { wrapper: withRouter })
+  const overlays = { busy: false } as unknown as Overlays
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    withRouter({
+      children: <OverlayContext.Provider value={overlays}>{children}</OverlayContext.Provider>,
+    })
+  const view = render(<AdjustSheet {...props} />, { wrapper })
   return { ...view, props }
 }
 

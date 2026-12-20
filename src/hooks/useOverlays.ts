@@ -18,8 +18,8 @@ export type OverlayId =
 
 /**
  * Back closes the first of these that is open. A fixed order rather than a
- * stack of open order: these open each other (menu opens settings, settings
- * opens debug), and this is the order a user can actually unwind them in.
+ * stack of open order: these open each other, and this is the order a user can
+ * actually unwind them in.
  */
 const BACK_ORDER: readonly OverlayId[] = [
   'screensaver',
