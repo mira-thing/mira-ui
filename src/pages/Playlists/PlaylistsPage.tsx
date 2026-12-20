@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useNavigation } from '@/app/navigation'
 import {
   LIKED_SONGS_URI,
@@ -82,6 +82,10 @@ interface ChipProps {
 type Row<T> =
   { kind: 'item'; key: string; item: T } | { kind: 'more'; key: string; failed: boolean }
 
+function rowKey<T>(row: Row<T>): string {
+  return row.key
+}
+
 interface ChipListConfig<T> {
   list: UsePagedList<T, unknown>
   itemKey: (item: T, index: number) => string
@@ -129,7 +133,7 @@ function ChipList<T>({ chip, setChip, restoreKey, ...cfg }: ChipProps & ChipList
     nav.setFocusKey(key)
     cfg.onItem(row.item, key)
   }
-  const firstRow = rows[0]?.key
+  const firstRow = rows[0]?.key ?? (list.loaded ? chipKey(chip) : undefined)
   const lastRow = items.length ? rows[items.length - 1].key : undefined
   const knob = useKnobNav({
     keys,
@@ -145,12 +149,16 @@ function ChipList<T>({ chip, setChip, restoreKey, ...cfg }: ChipProps & ChipList
     enabled: !overlays.busy,
   })
 
-  const renderRow = (row: Row<T>, { focused }: { focused: boolean }) =>
-    row.kind === 'more' ? (
-      <MoreRow failed={row.failed} focused={focused} />
-    ) : (
-      cfg.renderItem(row.item, focused)
-    )
+  const { renderItem } = cfg
+  const renderRow = useCallback(
+    (row: Row<T>, { focused }: { focused: boolean }) =>
+      row.kind === 'more' ? (
+        <MoreRow failed={row.failed} focused={focused} />
+      ) : (
+        renderItem(row.item, focused)
+      ),
+    [renderItem],
+  )
 
   return (
     <Page
@@ -170,7 +178,7 @@ function ChipList<T>({ chip, setChip, restoreKey, ...cfg }: ChipProps & ChipList
       >
         <KnobList<Row<T>, string>
           sections={sections}
-          keyOf={(r) => r.key}
+          keyOf={rowKey}
           nav={knob}
           rowHeight={LG_ROW_PX}
           className={libraryStyles.listInset}
@@ -214,7 +222,7 @@ function PlaylistsList(props: ChipProps) {
       {...props}
       list={list as UsePagedList<LibraryPlaylist, unknown>}
       itemKey={(p) => p.uri}
-      renderItem={(p, focused) => <PlaylistRow playlist={p} focused={focused} />}
+      renderItem={renderPlaylist}
       onItem={(p) => nav.push({ id: 'playlist', params: { uri: p.uri, name: p.name } })}
       subtitle={total === null ? 'Your library' : `${total} in your library`}
       loadingLabel="Loading playlists..."
@@ -247,7 +255,7 @@ function ItemsList({ kind, ...props }: ChipProps & { kind: LibraryKind }) {
       {...props}
       list={list as UsePagedList<LibraryItem, unknown>}
       itemKey={(it) => it.uri}
-      renderItem={(it, focused) => <ItemRow item={it} focused={focused} />}
+      renderItem={renderItem}
       onItem={(it) => nav.push({ id: it.type, params: { uri: it.uri, name: it.name } })}
       subtitle={
         total === null
@@ -286,7 +294,7 @@ function RecentsListBody({ deviceActive, ...props }: ChipProps & { deviceActive:
       list={list as UsePagedList<RecentTrack, unknown>}
       // same song can show twice, key by position
       itemKey={(t, i) => `${i}:${t.uri}`}
-      renderItem={(t, focused) => <RecentRow track={t} focused={focused} />}
+      renderItem={renderRecent}
       // plays from its album at that song
       onItem={(t) => t.context_uri && play({ uri: t.context_uri, skipToUri: t.uri })}
       disabled={(t) => !t.context_uri}
@@ -297,6 +305,12 @@ function RecentsListBody({ deviceActive, ...props }: ChipProps & { deviceActive:
     />
   )
 }
+
+const renderPlaylist = (p: LibraryPlaylist, focused: boolean) => (
+  <PlaylistRow playlist={p} focused={focused} />
+)
+const renderItem = (it: LibraryItem, focused: boolean) => <ItemRow item={it} focused={focused} />
+const renderRecent = (t: RecentTrack, focused: boolean) => <RecentRow track={t} focused={focused} />
 
 function PlaylistRow({ playlist, focused }: { playlist: LibraryPlaylist; focused: boolean }) {
   const liked = playlist.uri === LIKED_SONGS_URI
