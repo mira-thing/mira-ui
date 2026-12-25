@@ -8,6 +8,7 @@ import {
   VOLUME_STEP_MIN,
   type Settings,
 } from '@/settings'
+import { OFFLINE_CLOCK_MS } from '@/hooks/useOfflineClock'
 import type { IconName } from '@/ui/icons'
 
 export type SliderKey = 'display' | 'brightness' | 'volume' | 'lyricSync'
@@ -96,7 +97,7 @@ export const TOGGLES: Record<ToggleKey, ToggleDef> = {
   clockOffline: {
     label: 'Clock when offline',
     icon: 'clock',
-    detail: 'After 10 minutes without a connection',
+    detail: `After ${OFFLINE_CLOCK_MS / 60_000} minutes without a connection`,
     read: (s) => s.clockWhenOffline,
     write: (on) => ({ clockWhenOffline: on }),
   },

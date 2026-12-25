@@ -10,28 +10,43 @@ export interface UseOfflineClockParams {
   canOpen: boolean
   clockOpen: boolean
   onOpen: () => void
+  onClose: () => void
 }
 
-/** opens the clock after 10 min of a problem, once per problem */
+/** opens the clock after 10 min without a connection, once per outage, and closes it after */
 export function useOfflineClock({
   enabled,
   problem,
   canOpen,
   clockOpen,
   onOpen,
+  onClose,
 }: UseOfflineClockParams): void {
-  const due = useDelayedFlag(enabled && problem !== null, OFFLINE_CLOCK_MS, problem ?? undefined)
-  const shownFor = useRef<string | null>(null)
+  const down = problem !== null
+  const due = useDelayedFlag(enabled && down, OFFLINE_CLOCK_MS)
+  const shown = useRef(false)
+  const openedIt = useRef(false)
   const open = useEffectEvent(() => onOpen())
+  const close = useEffectEvent(() => onClose())
 
   useEffect(() => {
-    if (problem === null) shownFor.current = null
-  }, [problem])
+    if (!clockOpen) openedIt.current = false
+  }, [clockOpen])
 
   useEffect(() => {
-    if (!due || problem === null || clockOpen || !canOpen) return
-    if (shownFor.current === problem) return
-    shownFor.current = problem
+    if (down) return
+    shown.current = false
+    if (!openedIt.current) return
+    openedIt.current = false
+    close()
+  }, [down])
+
+  useEffect(() => {
+    if (!due || !down || shown.current) return
+    if (!clockOpen && !canOpen) return
+    shown.current = true
+    if (clockOpen) return
+    openedIt.current = true
     open()
-  }, [due, problem, clockOpen, canOpen])
+  }, [due, down, clockOpen, canOpen])
 }

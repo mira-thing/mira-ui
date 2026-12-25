@@ -331,9 +331,10 @@ function AppContent() {
   useOfflineClock({
     enabled: settings.clockWhenOffline,
     problem,
-    canOpen: canOpenClock,
+    canOpen: canOpenClock && !overlays.busy,
     clockOpen: screensaverOpen,
     onOpen: () => overlays.openScreensaver('manual'),
+    onClose: closeScreensaver,
   })
   const clockWaiting = !clock.blocked && clockWaits(route)
   useEffect(() => {

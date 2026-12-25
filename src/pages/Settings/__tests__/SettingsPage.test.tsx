@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hw, withRouter } from '@/__tests__/hardware'
 import { NavigationContext, type Navigation } from '@/app/navigation'
 import type { Overlays } from '@/hooks/useOverlays'
@@ -11,6 +11,10 @@ import { SettingsPage, type SettingsPageProps } from '../SettingsPage'
 beforeEach(() => {
   localStorage.clear()
   __resetSettings()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 function setup(over: Partial<SettingsPageProps> = {}) {
@@ -58,7 +62,6 @@ describe('SettingsPage', () => {
     expect(getSettings().clockWhenOffline).toBe(true)
     fireEvent.click(screen.getByRole('switch', { name: 'Clock when offline' }))
     expect(getSettings().clockWhenOffline).toBe(false)
-    vi.useRealTimers()
   })
 
   it('opens a slider in the adjust sheet, and Bluetooth as its own screen', () => {
