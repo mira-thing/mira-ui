@@ -1,0 +1,229 @@
+.container {
+  @include absolute-fill;
+  z-index: $z-welcome;
+  background: $c-ground;
+  animation: fadeIn 900ms $ease-standard both;
+}
+
+.ground {
+  @include absolute-fill;
+  @include flex-center;
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  width: 520px;
+}
+
+.content {
+  @include column;
+  align-items: center;
+  text-align: center;
+}
+
+.title {
+  font-size: 42px;
+  font-weight: $fw-semibold;
+  letter-spacing: -0.028em;
+  line-height: 1.1;
+  color: $text-primary;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+
+.body {
+  margin-top: 12px;
+  font-size: 19px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.7);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+}
+
+.actions {
+  @include column;
+  align-self: stretch;
+  align-items: center;
+  margin-top: 36px;
+  padding: 0 40px;
+  // so a thumb on continue can't hit start fresh
+  @include flex-gap-y(20px);
+}
+
+.confirmActions {
+  display: flex;
+  align-self: stretch;
+  margin-top: 36px;
+  padding: 0 20px;
+  @include flex-gap-x(16px);
+}
+
+// knob focus
+%halo {
+  position: relative;
+  transition:
+    transform $dur-base $ease-standard,
+    background-color $dur-base $ease-standard,
+    color $dur-base $ease-standard,
+    border-color $dur-base $ease-standard;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    bottom: -6px;
+    left: -6px;
+    border-radius: inherit;
+    border: 1.5px solid rgba(255, 255, 255, 0.4);
+    box-shadow: 0 0 22px rgba(255, 255, 255, 0.14);
+    opacity: 0;
+    transform: scale(0.96);
+    transition:
+      opacity 260ms $ease-standard,
+      transform 260ms $ease-standard;
+    pointer-events: none;
+  }
+
+  &.focused::after {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.primary {
+  @extend %halo;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  height: 60px;
+  border-radius: $r-pill;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(232, 235, 240, 0.9));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 10px 28px rgba(0, 0, 0, 0.35);
+  font-size: 23px;
+  font-weight: $fw-semibold;
+  letter-spacing: -0.01em;
+  color: #0b0c0f;
+
+  svg {
+    margin-left: 6px;
+    margin-right: -6px;
+    opacity: 0.55;
+  }
+}
+
+.quiet {
+  @extend %halo;
+  @include glass-panel($top: 0.24, $face: 0.13, $lift: 0.2);
+  --surface-tint: rgba(255, 255, 255, 0.03);
+  height: 48px;
+  padding: 0 30px;
+  border-radius: $r-pill;
+  font-size: 17px;
+  font-weight: $fw-medium;
+  color: rgba(255, 255, 255, 0.78);
+
+  &.focused {
+    color: $text-primary;
+  }
+}
+
+.choice {
+  @extend %halo;
+  @include glass-panel($top: 0.28, $face: 0.16, $lift: 0.25);
+  --surface-tint: rgba(255, 255, 255, 0.04);
+  flex: 1;
+  height: 56px;
+  border-radius: $r-pill;
+  font-size: $fs-xl;
+  font-weight: $fw-semibold;
+  color: $text-primary;
+}
+
+.danger {
+  --surface-tint: rgba(255, 70, 70, 0.18);
+  color: #ff9a9a;
+}
+
+// backwards fill only, so the press scale still works after
+.rise {
+  animation: rise 650ms $ease-emphasized backwards;
+}
+
+.title.rise {
+  animation-delay: 260ms;
+}
+.body.rise {
+  animation-delay: 340ms;
+}
+.primary.rise,
+.confirmActions.rise {
+  animation-delay: 440ms;
+}
+.quiet.rise {
+  animation-delay: 520ms;
+}
+
+.leaving {
+  animation: fadeOut 440ms $ease-standard 60ms both;
+
+  .stage {
+    animation: lift 320ms $ease-standard both;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes lift {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(1.02);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .container,
+  .rise,
+  .leaving,
+  .leaving .stage {
+    animation: none;
+  }
+}

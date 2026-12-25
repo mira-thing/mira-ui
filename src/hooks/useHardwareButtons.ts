@@ -54,6 +54,8 @@ export interface UseHardwareButtonsParams {
   onOpenDebug: () => void
   // top banner message for playlist msgs
   notify: NotifyFn
+  // a full-screen question is up: power and presets do nothing
+  locked?: boolean
 }
 
 // hold a preset this long to save the current context
@@ -93,6 +95,7 @@ export function useHardwareButtons({
   onScreensaver,
   onOpenDebug,
   notify,
+  locked = false,
 }: UseHardwareButtonsParams): UseHardwareButtonsResult {
   const [volumeOverlay, setVolumeOverlay] = useState<VolumeOverlayState>({
     visible: false,
@@ -118,7 +121,10 @@ export function useHardwareButtons({
   djRef.current = { inSet: inDJSet, narrating: djNarrating, signal: onDJSignal }
   // effect events, so the button listeners below attach once: their cleanups
   // clear the hold and double-press timers, dropping a press already in progress
-  const togglePower = useEffectEvent(() => onTogglePowerMenu())
+  const isLocked = useEffectEvent(() => locked)
+  const togglePower = useEffectEvent(() => {
+    if (!locked) onTogglePowerMenu()
+  })
   const openScreensaver = useEffectEvent(() => onScreensaver())
   const openDebug = useEffectEvent(() => onOpenDebug())
   const playPreset = useEffectEvent((uri: string) => playContext(uri))
@@ -253,7 +259,7 @@ export function useHardwareButtons({
 
     const onKeyDown = (e: KeyboardEvent) => {
       const idx = presetIndexFromCode(e.code)
-      if (idx == null) return
+      if (idx == null || isLocked()) return
       if (e.repeat) return
       down[e.code] = true
       if (holdTimers[e.code] == null) {
@@ -280,7 +286,7 @@ export function useHardwareButtons({
     }
     const onKeyUp = (e: KeyboardEvent) => {
       const idx = presetIndexFromCode(e.code)
-      if (idx == null) return
+      if (idx == null || isLocked()) return
       down[e.code] = false
       if (chordCodes.includes(e.code)) clearChord()
       if (holdTimers[e.code] != null) {
