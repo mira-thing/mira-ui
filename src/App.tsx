@@ -794,7 +794,7 @@ function AppContent() {
             />
           ) : null
         case 'playlists':
-          return <PlaylistsPage restoreKey={entry.focusKey} />
+          return <PlaylistsPage restoreKey={entry.focusKey} deviceActive={statusActive} />
         case 'playlist':
         case 'album':
         case 'artist':

@@ -8,7 +8,7 @@ import { server } from '@/__tests__/msw-server'
 import { NavigationContext, type Navigation } from '@/app/navigation'
 import type { Overlays } from '@/hooks/useOverlays'
 import { OverlayContext } from '@/overlays/overlayContext'
-import { clearLibraryCache, PLAYLISTS_KEY, playlistsCache } from '../libraryCache'
+import { clearLibraryCache, PLAYLISTS_KEY, playlistsCache, showLibraryChip } from '../libraryCache'
 import { PlaylistsPage } from '../PlaylistsPage'
 
 function setup({ restoreKey, busy = false }: { restoreKey?: string; busy?: boolean } = {}) {
@@ -18,7 +18,7 @@ function setup({ restoreKey, busy = false }: { restoreKey?: string; busy?: boole
     reset: vi.fn(),
     setFocusKey: vi.fn(),
   }
-  const overlays = { open: vi.fn(), busy } as unknown as Overlays
+  const overlays = { open: vi.fn(), isOpen: () => false, busy } as unknown as Overlays
   const wrapper = ({ children }: { children: ReactNode }) =>
     withRouter({
       children: (
@@ -276,5 +276,96 @@ describe('PlaylistsPage', () => {
     turn(1)
     hw.press()
     expect(nav.push).not.toHaveBeenCalled()
+  })
+
+  describe('chips', () => {
+    afterEach(() => showLibraryChip('playlists'))
+
+    const item = (n: number) => ({
+      uri: `spotify:album:00000000000000000000${String(n).padStart(2, '0')}`,
+      type: 'album',
+      name: `Album ${n}`,
+      subtitle: `Artist ${n}`,
+      image_url: '',
+    })
+
+    it('switches to albums, counts them, and opens one as its own page', async () => {
+      serve(2)
+      server.use(
+        http.get('*/library/albums', () =>
+          HttpResponse.json({ items: [item(1), item(2)], total: 2, next_offset: null }),
+        ),
+      )
+      const { nav } = setup()
+      await waitFor(() => expect(rows()).toHaveLength(2))
+      fireEvent.click(screen.getByRole('button', { name: 'Albums' }))
+      await waitFor(() => expect(screen.getByText('2 albums')).toBeInTheDocument())
+      expect(screen.getByRole('button', { name: 'Albums' })).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(screen.getByRole('option', { name: /Album 2/ }))
+      expect(nav.push).toHaveBeenLastCalledWith({
+        id: 'album',
+        params: { uri: item(2).uri, name: 'Album 2' },
+      })
+    })
+
+    it('remembers the chip, so Back from an album lands on Albums', async () => {
+      server.use(
+        http.get('*/library/albums', () =>
+          HttpResponse.json({ items: [item(1)], total: 1, next_offset: null }),
+        ),
+      )
+      showLibraryChip('albums')
+      setup()
+      await waitFor(() =>
+        expect(screen.getByRole('option', { name: /Album 1/ })).toBeInTheDocument(),
+      )
+    })
+
+    it('plays a recent song from where it played, and leaves one with nowhere to play from', async () => {
+      const play: unknown[] = []
+      server.use(
+        http.get('*/library/recents', () =>
+          HttpResponse.json({
+            tracks: [
+              {
+                uri: 'spotify:track:p',
+                name: 'Pain 1993',
+                artist: 'Drake',
+                album: '',
+                image_url: '',
+                duration_ms: 1000,
+                playable: true,
+                context_uri: 'spotify:album:scorpion',
+              },
+              {
+                uri: 'spotify:track:x',
+                name: 'Loose',
+                artist: '',
+                album: '',
+                image_url: '',
+                duration_ms: 1000,
+                playable: true,
+              },
+            ],
+            total: 2,
+            next_offset: null,
+          }),
+        ),
+        http.post('*/player/play', async ({ request }) => {
+          play.push(await request.json())
+          return HttpResponse.json({})
+        }),
+      )
+      showLibraryChip('recents')
+      setup()
+      await waitFor(() =>
+        expect(screen.getByRole('option', { name: /Pain 1993/ })).toBeInTheDocument(),
+      )
+      fireEvent.click(screen.getByRole('option', { name: /Loose/ }))
+      fireEvent.click(screen.getByRole('option', { name: /Pain 1993/ }))
+      await waitFor(() =>
+        expect(play).toEqual([{ uri: 'spotify:album:scorpion', skip_to_uri: 'spotify:track:p' }]),
+      )
+    })
   })
 })
