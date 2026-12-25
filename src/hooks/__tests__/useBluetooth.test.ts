@@ -363,8 +363,8 @@ describe('useBluetooth action callbacks', () => {
 
     const { result } = renderHook(() => useBluetooth())
 
-    // mount-time auto-reconnect also fires, capture count then assert +1
-    await new Promise((r) => setTimeout(r, 0))
+    // the mount reconnect lands first, however slow the runner
+    await waitFor(() => expect(addrs).toHaveLength(1))
     const beforeImperative = addrs.length
 
     await act(async () => {

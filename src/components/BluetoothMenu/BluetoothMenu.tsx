@@ -34,7 +34,6 @@ function BluetoothMenuImpl({ online, onClose }: Props) {
   const pairModeRef = useRef(pairMode)
   const onlineRef = useRef(online)
   useEffect(() => {
-    pairModeRef.current = pairMode
     onlineRef.current = online
   })
 
@@ -61,6 +60,7 @@ function BluetoothMenuImpl({ online, onClose }: Props) {
       const p = evt.data as DevicePairedPayload
       const label = p?.device?.alias || p?.device?.name || p?.device?.address
       notify(label ? `Paired ${label}` : 'Paired', { variant: 'success', icon: 'bluetooth' })
+      pairModeRef.current = false
       setPairMode(false)
       if (onlineRef.current === true) {
         bt.setDiscoverable(false).catch(() => {})
@@ -70,7 +70,11 @@ function BluetoothMenuImpl({ online, onClose }: Props) {
 
   const onPairNew = () => {
     bt.setDiscoverable(true)
-      .then(() => setPairMode(true))
+      .then(() => {
+        // set now, not after paint, so a pair that lands right away still ends pair mode
+        pairModeRef.current = true
+        setPairMode(true)
+      })
       .catch(() => notify("Couldn't enable pairing", { variant: 'error' }))
   }
 
