@@ -11,8 +11,8 @@ interface Props {
 let nextSyncId = 1
 
 function MarqueeImpl({ text, className }: Props) {
-  const wrapRef = useRef<HTMLDivElement | null>(null)
-  const innerRef = useRef<HTMLDivElement | null>(null)
+  const wrapRef = useRef<HTMLSpanElement | null>(null)
+  const innerRef = useRef<HTMLSpanElement | null>(null)
   const [animate, setAnimate] = useState(false)
   // in a sync group the group runs it
   const group = useContext(MarqueeSyncContext)
@@ -53,16 +53,16 @@ function MarqueeImpl({ text, className }: Props) {
   }, [group, syncId])
 
   return (
-    <div
+    <span
       ref={wrapRef}
       className={`${styles.wrap} ${animate ? (group ? styles.synced : styles.animating) : ''} ${className ?? ''}`}
     >
-      <div className={styles.maskRight}>
-        <div ref={innerRef} className={styles.inner} dir="auto">
+      <span className={styles.maskRight}>
+        <span ref={innerRef} className={styles.inner} dir="auto">
           {text}
-        </div>
-      </div>
-    </div>
+        </span>
+      </span>
+    </span>
   )
 }
 

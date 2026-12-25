@@ -17,6 +17,7 @@ const baseProps = () => ({
   onToggleVoiceMic: vi.fn(),
   onOpenDevices: vi.fn(),
   onOpenSettings: vi.fn(),
+  onGoHome: vi.fn(),
 })
 
 describe('Menu', () => {
@@ -60,6 +61,45 @@ describe('Menu', () => {
     expect(props.onOpenSettings).toHaveBeenCalledTimes(1)
   })
 
+  it('goes home from the Home link', () => {
+    const props = baseProps()
+    render(<Menu {...props} />)
+    fireEvent.click(screen.getByText('Home'))
+    expect(props.onGoHome).toHaveBeenCalledTimes(1)
+  })
+
+  describe('link marquees', () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    it('pauses the link marquees while closed and runs them while open', () => {
+      const queue: FrameRequestCallback[] = []
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => queue.push(cb))
+      // every detail's text (dir="auto") is wider than its wrap
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.hasAttribute('dir') ? 300 : 100
+      })
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100)
+      const flush = () => act(() => queue.splice(0).forEach((cb) => cb(0)))
+      const wraps = () => [...document.querySelectorAll('.synced')]
+
+      const props = baseProps()
+      const { rerender } = render(<Menu {...props} open={false} />)
+      flush()
+      expect(wraps()).toHaveLength(3)
+      expect(wraps().every((w) => w.hasAttribute('data-run'))).toBe(true)
+      expect(wraps().every((w) => w.hasAttribute('data-paused'))).toBe(true)
+
+      rerender(<Menu {...props} open={true} />)
+      expect(wraps().every((w) => w.hasAttribute('data-run'))).toBe(true)
+      expect(wraps().some((w) => w.hasAttribute('data-paused'))).toBe(false)
+
+      rerender(<Menu {...props} open={false} />)
+      expect(wraps().every((w) => w.hasAttribute('data-paused'))).toBe(true)
+    })
+  })
+
   describe('with the knob', () => {
     beforeEach(() => vi.useFakeTimers())
     afterEach(() => vi.useRealTimers())
@@ -94,6 +134,8 @@ describe('Menu', () => {
       const { props, volume } = setup()
       expect(focused()).toMatch(/^Show lyrics/)
       turn(3, 1)
+      expect(focused()).toMatch(/^Home/)
+      turn(1, 1)
       expect(focused()).toMatch(/^Devices/)
       hw.press()
       expect(props.onOpenDevices).toHaveBeenCalledTimes(1)
@@ -102,7 +144,7 @@ describe('Menu', () => {
 
     it('starts at the top again on every open', () => {
       const { setOpen } = setup()
-      turn(4, 1)
+      turn(5, 1)
       expect(focused()).toMatch(/^Settings/)
       setOpen(false)
       setOpen(true)

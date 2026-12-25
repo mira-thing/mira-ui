@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { KnobItemProps } from '@/input/useKnobNav'
 import { Icon, type IconName } from '@/ui/icons'
+import { Marquee } from '@/ui/TrackText'
 import styles from './MenuSheet.module.scss'
 
 interface SheetProps {
@@ -97,7 +98,7 @@ export function MenuLink({ icon, label, detail, tone, focused, disabled, onClick
       </span>
       <span className={styles.linkText}>
         <span className={styles.linkLabel}>{label}</span>
-        {detail ? <span className={styles.linkDetail}>{detail}</span> : null}
+        {detail ? <Marquee text={detail} className={styles.linkDetail} /> : null}
       </span>
       <span className={styles.chevron}>
         <Icon name="chevronRight" size={20} />

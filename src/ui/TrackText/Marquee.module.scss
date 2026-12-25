@@ -1,10 +1,12 @@
 .wrap {
+  display: block;
   position: relative;
   overflow: hidden;
   width: 100%;
 }
 
 .maskRight {
+  display: block;
   width: 100%;
 }
 
@@ -62,6 +64,13 @@
 .synced[data-run] .maskRight,
 .synced[data-run] .inner {
   animation-play-state: var(--player-marquee-state, running);
+}
+
+// the group sets data-paused; [data-run] keeps it above the animation shorthands
+.synced[data-run][data-paused],
+.synced[data-run][data-paused] .maskRight,
+.synced[data-run][data-paused] .inner {
+  animation-play-state: paused;
 }
 
 @keyframes marquee-scroll {
