@@ -91,4 +91,13 @@ describe('useConnectivity', () => {
     expect(result.current.wasOnline).toBe(true)
     expect(window.localStorage.getItem(WAS_ONLINE_KEY)).toBe('1')
   })
+
+  it('does not remember a boot that never got online', () => {
+    bt.online = false
+    renderHook(() => useConnectivity()).unmount()
+
+    const { result } = renderHook(() => useConnectivity())
+    expect(result.current.wasOnline).toBe(false)
+    expect(window.localStorage.getItem(WAS_ONLINE_KEY)).toBeNull()
+  })
 })
