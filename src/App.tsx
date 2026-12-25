@@ -15,6 +15,7 @@ import { DebugScreen } from '@/components/DebugScreen'
 import { InputRouter } from '@/input/InputRouter'
 import { NavigationContext, type Navigation } from '@/app/navigation'
 import { LEAVE_FALLBACK_MS, PageShell } from '@/app/PageShell'
+import { getBrowsedContext } from '@/app/browsedContext'
 import { createRouteBack, RouteBackContext } from '@/app/routeBack'
 import { resolveRoute } from '@/app/routes'
 import { usePages, type PageEntry, type PageId } from '@/app/usePages'
@@ -400,6 +401,7 @@ function AppContent() {
     djNarrating: narration.narrating,
     onDJSignal: controls.onDJSignal,
     onBack: goBack,
+    browsedContext: getBrowsedContext,
     onTogglePowerMenu: () => {
       if (overlays.isOpen('screensaver')) {
         overlays.close('screensaver')
