@@ -59,7 +59,9 @@ export function PlaylistsPage({ restoreKey }: PlaylistsPageProps) {
     enabled: !overlays.busy,
   })
 
-  const total = loaded ? list.total : null
+  // spotify counts deleted playlists too, take out the ones we skipped
+  const read = nextOffset ?? list.total
+  const total = loaded ? list.total - Math.max(0, read - items.length) : null
   const subtitle = total === null ? 'Your library' : `${total} in your library`
 
   return (
