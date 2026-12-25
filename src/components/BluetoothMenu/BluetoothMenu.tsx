@@ -34,7 +34,6 @@ function BluetoothMenuImpl({ online, onClose }: Props) {
   const pairModeRef = useRef(pairMode)
   const onlineRef = useRef(online)
   useEffect(() => {
-    pairModeRef.current = pairMode
     onlineRef.current = online
   })
 
