@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useBluetooth, type BtTroubleHint, type Carriers, type PairingPrompt } from './useBluetooth'
 import { useKnownDevices } from './useKnownDevices'
 import type { KnownBluetoothDevice } from '@/api/types'
@@ -15,8 +15,19 @@ export interface Connectivity {
   hasKnownDevice: boolean
   btConnectedDevice: KnownBluetoothDevice | null
   topKnownDeviceName: string | null
-  /** latched: separates first-time setup from a connection that dropped */
+  /** kept across boots, so a drop isn't mistaken for first setup */
   wasOnline: boolean
+}
+
+export const WAS_ONLINE_KEY = 'mira.wasOnline'
+
+// a pc restart reboots us too, that's a drop not a first setup
+function readWasOnline(): boolean {
+  try {
+    return window.localStorage.getItem(WAS_ONLINE_KEY) === '1'
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -28,8 +39,17 @@ export function useConnectivity(): Connectivity {
   const { online, carriers, pairing, trouble, setDiscoverable } = useBluetooth()
   const { devices: knownDevices } = useKnownDevices(true)
 
-  const [wasOnline, setWasOnline] = useState(false)
+  const [wasOnline, setWasOnline] = useState(readWasOnline)
   if (online === true && !wasOnline) setWasOnline(true)
+
+  useEffect(() => {
+    if (!wasOnline) return
+    try {
+      window.localStorage.setItem(WAS_ONLINE_KEY, '1')
+    } catch {
+      // ignore
+    }
+  }, [wasOnline])
 
   return {
     online,
