@@ -256,6 +256,37 @@ describe('App', () => {
       await waitFor(() => expect(currentPage(container)).toContainElement(playerView(container)))
     })
 
+    it('counts the whole queue on the home card, not just the ten the status carries', async () => {
+      const entry = (n: number) => ({
+        uri: `spotify:track:n${n}`,
+        track_id: `n${n}`,
+        name: `Next ${n}`,
+        artist: '',
+        album: '',
+        image_url: '',
+        provider: 'context',
+      })
+      server.use(
+        http.get('*/player/queue', () =>
+          HttpResponse.json({
+            current: entry(0),
+            queued: [],
+            next: Array.from({ length: 30 }, (_, i) => entry(i + 1)),
+          }),
+        ),
+      )
+      const { container } = await renderIdle()
+      pushEvent('observer_track_changed', {
+        ...baseWire,
+        NextTracks: Array.from({ length: 10 }, (_, i) => entry(i + 1)),
+      })
+      await waitFor(() => expect(currentPage(container)).toContainElement(playerView(container)))
+      hw.back()
+      await waitFor(() =>
+        expect(screen.getByRole('option', { name: /Queue/ })).toHaveTextContent('30 up next'),
+      )
+    })
+
     it('leaves Back on home alone with nothing playing', async () => {
       const { container } = await renderIdle()
       hw.back()
