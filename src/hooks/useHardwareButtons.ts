@@ -221,7 +221,7 @@ export function useHardwareButtons({
   // back fires right away, a second one in the window opens the queue
   const backAt = useRef(Number.NEGATIVE_INFINITY)
   const back = useEffectEvent(() => onBack())
-  const backDouble = useEffectEvent(() => onBackDouble?.())
+  const backDouble = useEffectEvent(() => (onBackDouble ? onBackDouble() : onBack()))
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return

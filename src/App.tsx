@@ -341,7 +341,6 @@ function AppContent() {
   const goBack = useCallback(() => {
     backLeftPlayer.current = false
     if (overlays.goBack(overlayBusy)) return
-    backLeftPlayer.current = !overlayBusy && currentPageId === 'player'
     if (offline.active && offline.method !== 'chooser') {
       offline.setMethod('chooser')
       return
@@ -351,7 +350,10 @@ function AppContent() {
       offline.setSetupOverride(false)
       return
     }
-    if (routeBack.run()) return
+    if (routeBack.run()) {
+      backLeftPlayer.current = !overlayBusy && currentPageId === 'player'
+      return
+    }
     // a forced page is what is showing, so Back leaves it for the player beneath
     if (forcedPage !== null) {
       setForced('playing-lyrics')
