@@ -137,8 +137,9 @@ export default function App() {
         {showWelcome ? (
           <WelcomeBack
             artUrl={lastArtUrl}
+            paused={overlays.isOpen('debug') || overlays.isOpen('report')}
             onContinue={forcedWelcome ? () => setForced(null) : welcome.onContinue}
-            onStartFresh={forcedWelcome ? async () => {} : welcome.onStartFresh}
+            onStartFresh={forcedWelcome ? async () => setForced(null) : welcome.onStartFresh}
           />
         ) : null}
       </InputRouter>
@@ -495,6 +496,7 @@ function AppContent({ welcomeUp }: { welcomeUp: boolean }) {
     onScreensaver: onOpenScreensaver,
     onOpenDebug: openDebug,
     notify,
+    locked: welcomeUp,
   })
 
   // home and the player share one shell, so moving between them never remounts it

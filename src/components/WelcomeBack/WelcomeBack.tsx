@@ -11,6 +11,8 @@ export const WELCOME_LEAVE_MS = 500
 interface Props {
   /** last art before the flash, for the background */
   artUrl: string | null
+  /** debug is up, so it gets the knob and Back */
+  paused?: boolean
   onContinue: () => void
   onStartFresh: () => Promise<void>
 }
@@ -31,7 +33,7 @@ function ChevronIcon() {
   )
 }
 
-function WelcomeBackImpl({ artUrl, onContinue, onStartFresh }: Props) {
+function WelcomeBackImpl({ artUrl, paused = false, onContinue, onStartFresh }: Props) {
   const [view, setView] = useState<View>('choose')
   // 0 is the safe choice in both steps
   const [sel, setSelState] = useState<0 | 1>(0)
@@ -48,6 +50,7 @@ function WelcomeBackImpl({ artUrl, onContinue, onStartFresh }: Props) {
     setView(next)
   }
   const leaveTimer = useRef(0)
+  const [resetFailed, setResetFailed] = useState(false)
 
   useEffect(() => () => window.clearTimeout(leaveTimer.current), [])
 
@@ -60,6 +63,7 @@ function WelcomeBackImpl({ artUrl, onContinue, onStartFresh }: Props) {
       } else {
         go('confirm')
         setSel(0)
+        setResetFailed(false)
       }
     } else if (current === 'confirm') {
       if (option === 0) {
@@ -67,7 +71,11 @@ function WelcomeBackImpl({ artUrl, onContinue, onStartFresh }: Props) {
         setSel(0)
       } else {
         go('resetting')
-        onStartFresh().catch(() => go('confirm'))
+        setResetFailed(false)
+        onStartFresh().catch(() => {
+          go('confirm')
+          setResetFailed(true)
+        })
       }
     }
   }
@@ -75,7 +83,7 @@ function WelcomeBackImpl({ artUrl, onContinue, onStartFresh }: Props) {
   // system layer, nothing under it gets the knob
   useKnobScope({
     layer: Layer.system,
-    enabled: true,
+    enabled: !paused,
     onStep: (dir) => setSel(dir > 0 ? 1 : 0),
     onSelect: () => choose(selRef.current),
   })
@@ -83,7 +91,7 @@ function WelcomeBackImpl({ artUrl, onContinue, onStartFresh }: Props) {
   // back only leaves the confirm step
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape' || paused) return
       e.preventDefault()
       e.stopPropagation()
       if (viewRef.current === 'confirm') choose(0)
@@ -149,7 +157,11 @@ function WelcomeBackImpl({ artUrl, onContinue, onStartFresh }: Props) {
                   onClick={() => choose(1)}
                   disabled={view === 'resetting'}
                 >
-                  {view === 'resetting' ? 'Resetting...' : 'Erase and restart'}
+                  {view === 'resetting'
+                    ? 'Resetting...'
+                    : resetFailed
+                      ? "Didn't reset, try again"
+                      : 'Erase and restart'}
                 </button>
               </div>
             </div>

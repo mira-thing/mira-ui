@@ -75,7 +75,7 @@ describe('WelcomeBack', () => {
     fireEvent.click(screen.getByText('Erase and restart'))
     expect(onStartFresh).toHaveBeenCalledTimes(1)
     await act(async () => {})
-    expect(screen.getByText('Erase and restart')).not.toBeDisabled()
+    expect(screen.getByText("Didn't reset, try again")).not.toBeDisabled()
   })
 
   it('keeps Back from reaching the screens underneath', () => {
