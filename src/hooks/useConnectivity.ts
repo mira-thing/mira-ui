@@ -10,6 +10,8 @@ export interface Connectivity {
   carriers: Carriers | null
   pairing: PairingPrompt | null
   trouble: BtTroubleHint
+  /** false while the time is a pre power-off guess */
+  clockSynced: boolean | null
   setDiscoverable: (enable: boolean) => Promise<void>
   /** any phone has been paired, whether or not it is here now */
   hasKnownDevice: boolean
@@ -25,7 +27,7 @@ export interface Connectivity {
  * which screen that state calls for is `resolveOfflineScreen`'s job.
  */
 export function useConnectivity(): Connectivity {
-  const { online, carriers, pairing, trouble, setDiscoverable } = useBluetooth()
+  const { online, carriers, pairing, trouble, clockSynced, setDiscoverable } = useBluetooth()
   const { devices: knownDevices } = useKnownDevices(true)
 
   const [wasOnline, setWasOnline] = useState(false)
@@ -36,6 +38,7 @@ export function useConnectivity(): Connectivity {
     carriers,
     pairing,
     trouble,
+    clockSynced,
     setDiscoverable,
     hasKnownDevice: (knownDevices?.length ?? 0) > 0,
     btConnectedDevice: knownDevices?.find((d) => d.connected) ?? null,

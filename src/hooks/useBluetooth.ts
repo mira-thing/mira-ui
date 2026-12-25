@@ -48,6 +48,8 @@ export interface BluetoothState {
   pairing: PairingPrompt | null
   lastDevice: string | null
   trouble: BtTroubleHint
+  /** null until the daemon says, so it never flashes unsure */
+  clockSynced: boolean | null
 }
 
 export interface BluetoothActions {
@@ -61,6 +63,7 @@ export function useBluetooth(): BluetoothState & BluetoothActions {
   const [pairing, setPairing] = useState<PairingPrompt | null>(null)
   const [lastDevice, setLastDevice] = useState<string | null>(() => readLastDevice())
   const [trouble, setTrouble] = useState<BtTroubleHint>(null)
+  const [clockSynced, setClockSynced] = useState<boolean | null>(null)
 
   const lastDeviceRef = useRef(lastDevice)
   lastDeviceRef.current = lastDevice
@@ -114,6 +117,7 @@ export function useBluetooth(): BluetoothState & BluetoothActions {
           if (typeof p?.usb === 'boolean' || typeof p?.bt === 'boolean') {
             setCarriers({ usb: p.usb === true, bt: p.bt === true })
           }
+          if (typeof p?.clock_synced === 'boolean') setClockSynced(p.clock_synced)
           break
         }
         case 'bluetooth/pairing': {
@@ -191,6 +195,7 @@ export function useBluetooth(): BluetoothState & BluetoothActions {
     pairing,
     lastDevice,
     trouble,
+    clockSynced,
     setDiscoverable,
     reconnectLast,
   }

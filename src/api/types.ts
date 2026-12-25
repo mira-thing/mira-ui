@@ -194,6 +194,8 @@ export interface NetworkStatusPayload {
   // which physical links are up
   usb?: boolean
   bt?: boolean
+  // false until clock_sync sets the time, missing on older daemons
+  clock_synced?: boolean
 }
 
 // PascalCase shape on the /events WS for observer events
