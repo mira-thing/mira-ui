@@ -31,6 +31,11 @@ export function clockAllowed({ route, openedBy, blocked }: ClockInput): boolean 
   )
 }
 
+/** these clear on their own, so the clock waits them out */
+export function clockWaits(route: Route | null): boolean {
+  return route?.kind === 'booting' || route?.kind === 'auth-pending'
+}
+
 /** changes with the problem so the timer restarts */
 export function clockProblem(route: Route | null, dropReason: ReconnectReason | null) {
   if (!route) return null
@@ -47,7 +52,7 @@ export function clockNotice(input: ClockInput): string | null {
   if (route.kind === 'spotify-unreachable') return "Can't reach Spotify"
   if (route.kind === 'player') {
     if (!dropReason) return null
-    return prolonged && dropReason === 'offline' ? 'No internet' : 'Reconnecting...'
+    return prolonged ? 'Still reconnecting to Spotify...' : 'Reconnecting...'
   }
   if (route.kind !== 'offline') return null
   switch (route.screen) {

@@ -17,7 +17,13 @@ import { NavigationContext, type Navigation } from '@/app/navigation'
 import { LEAVE_FALLBACK_MS, PageShell } from '@/app/PageShell'
 import { createRouteBack, RouteBackContext } from '@/app/routeBack'
 import { resolveRoute, type Route } from '@/app/routes'
-import { CLOCK_PROLONGED_MS, clockAllowed, clockNotice, clockProblem } from '@/app/clock'
+import {
+  CLOCK_PROLONGED_MS,
+  clockAllowed,
+  clockNotice,
+  clockProblem,
+  clockWaits,
+} from '@/app/clock'
 import { usePages, type PageEntry, type PageId } from '@/app/usePages'
 import {
   DEV_SCREENS_ENABLED,
@@ -321,9 +327,10 @@ function AppContent() {
 
   // anything that needs an answer beats the clock
   const screensaverOpen = overlays.isOpen('screensaver')
+  const clockWaiting = !clock.blocked && clockWaits(route)
   useEffect(() => {
-    if (screensaverOpen && !clockFits) closeScreensaver()
-  }, [screensaverOpen, clockFits, closeScreensaver])
+    if (screensaverOpen && !clockFits && !clockWaiting) closeScreensaver()
+  }, [screensaverOpen, clockFits, clockWaiting, closeScreensaver])
 
   // remembered across boots: the screensaver needs both on a cold start
   const lastArtUrl = useLastArtUrl(realStatus)
@@ -435,6 +442,9 @@ function AppContent() {
     if (statusActive) onPlayPauseActive()
     else resumeLast()
   }, [statusActive, onPlayPauseActive, resumeLast])
+  const onClockPlayPause = () => {
+    if (statusActive || route?.kind === 'idle' || route?.kind === 'player') onHardwarePlayPause()
+  }
 
   const openDebug = useCallback(() => openOverlay('debug'), [openOverlay])
 
@@ -549,18 +559,19 @@ function AppContent() {
     />
   )
 
-  const screensaver = overlays.isOpen('screensaver') ? (
-    <Screensaver
-      artUrl={screensaverArt}
-      trackName={screensaverTrack}
-      trackArtist={screensaverArtist}
-      utcOffsetMin={utcOffsetMin}
-      notice={screensaverPill ? clockNotice(clock) : null}
-      timeUnsure={clockSynced === false}
-      onClose={closeScreensaver}
-      onPlayPause={onHardwarePlayPause}
-    />
-  ) : null
+  const screensaver =
+    screensaverOpen && clockFits ? (
+      <Screensaver
+        artUrl={screensaverArt}
+        trackName={screensaverTrack}
+        trackArtist={screensaverArtist}
+        utcOffsetMin={utcOffsetMin}
+        notice={screensaverPill ? clockNotice(clock) : null}
+        timeUnsure={clockSynced === false}
+        onClose={closeScreensaver}
+        onPlayPause={onClockPlayPause}
+      />
+    ) : null
 
   return (
     <>
