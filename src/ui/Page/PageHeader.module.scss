@@ -14,13 +14,13 @@
 
 .title {
   color: $text-primary;
-  @include type(title);
+  @include type(title-lg);
   @include truncate;
 }
 
 .subtitle {
   color: $text-secondary;
-  @include type(label);
+  @include type(body);
   @include truncate;
 }
 

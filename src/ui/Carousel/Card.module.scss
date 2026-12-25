@@ -16,7 +16,7 @@
 }
 
 .title {
-  @include type(title);
+  @include type(title-lg);
   @include truncate;
 }
 
