@@ -1,4 +1,4 @@
-import { memo, useEffect, useState, type ReactNode } from 'react'
+import { memo, useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { restartDevice } from '@/api/system'
 import { BT_DEVICE_NAME } from '@/brand'
 import type { BtTroubleHint, Carriers } from '@/hooks/useBluetooth'
@@ -154,6 +154,10 @@ function ReconnectingScreenImpl({
     keys: actions,
     onSelect: (a) => (a === 'restart' ? onRestart() : onSetUpOther?.()),
   })
+  const focusRestart = useEffectEvent(() => knob.setFocus('restart'))
+  useEffect(() => {
+    if (prolonged) focusRestart()
+  }, [prolonged])
 
   return (
     <ThemeProvider art={artUrl ?? undefined} remember className={styles.container}>
@@ -205,11 +209,12 @@ function causeMessage(
   deviceName: string | null | undefined,
   carriers: Carriers | null | undefined,
 ) {
-  if (carriers?.usb) {
+  const name = deviceName?.trim()
+  if (carriers?.usb && !carriers.bt) {
     return "USB is connected but your computer isn't sharing internet."
   }
-  if (deviceName) {
-    return `Still trying to reach ${deviceName.trim()}. Make sure it's nearby and Bluetooth tethering is on.`
+  if (name) {
+    return `Still trying to reach ${name}. Make sure it's nearby and Bluetooth tethering is on.`
   }
   return 'Still trying to get back online. Check your phone or USB cable.'
 }

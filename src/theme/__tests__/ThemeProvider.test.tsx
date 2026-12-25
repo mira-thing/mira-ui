@@ -4,7 +4,7 @@ import type { ArtworkColors, RGB } from '@/hooks/useColorExtract'
 import { BackgroundDepth } from '@/components/AmbientGround/BackgroundDepth'
 import { Surface } from '@/ui/Surface'
 import { ThemeProvider } from '../ThemeProvider'
-import { useTheme, useThemeSource, type ThemeInput } from '../theme'
+import { __resetPalette, useTheme, useThemeSource, type ThemeInput } from '../theme'
 
 const ALBUM_A: RGB[] = [
   [220, 40, 50],
@@ -53,6 +53,21 @@ describe('useThemeSource', () => {
     expect(result.current.palette).toBe(ALBUM_A)
     rerender({ art: '' })
     expect(result.current.source).toBe('idle')
+  })
+
+  it('remembers the last album for screens with no art, gray before anything has played', () => {
+    __resetPalette()
+    const first = source({ remember: true })
+    expect(first.result.current.palette).toEqual([
+      [150, 156, 168],
+      [96, 102, 114],
+      [124, 130, 142],
+    ])
+    first.unmount()
+
+    source({ art: 'a' }).unmount()
+    const offline = source({ remember: true })
+    expect(offline.result.current.palette).toBe(ALBUM_A)
   })
 
   it('lands on the last album when covers change faster than the beat', () => {

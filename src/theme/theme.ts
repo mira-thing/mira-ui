@@ -40,6 +40,16 @@ function loadPalette(): RGB[] | null {
   return remembered
 }
 
+/** tests only, so each starts before anything has played */
+export function __resetPalette() {
+  remembered = undefined
+  try {
+    window.localStorage.removeItem(PALETTE_KEY)
+  } catch {
+    // ignore
+  }
+}
+
 function savePalette(palette: RGB[]) {
   if (remembered === palette) return
   remembered = palette

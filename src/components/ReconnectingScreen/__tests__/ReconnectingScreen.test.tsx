@@ -34,7 +34,10 @@ describe('ReconnectingScreen', () => {
   it('restarts on a knob press, the first choice once it has escalated', async () => {
     const restart = vi.fn(() => HttpResponse.json({}))
     server.use(http.post('*/system/restart', restart))
-    draw({ phase: 'no-internet', deviceName: 'Pixel 7', onSetUpOther: vi.fn() })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    draw({ deviceName: 'Pixel 7', carriers: { usb: false, bt: false }, onSetUpOther: vi.fn() })
+    act(() => vi.advanceTimersByTime(25_000))
+    vi.useRealTimers()
     hw.press()
     await waitFor(() => expect(restart).toHaveBeenCalledTimes(1))
     expect(screen.getByRole('button', { name: 'Restarting...' })).toBeInTheDocument()
