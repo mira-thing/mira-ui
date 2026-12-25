@@ -796,8 +796,13 @@ function AppContent() {
         case 'playlists':
           return <PlaylistsPage restoreKey={entry.focusKey} />
         case 'playlist':
+        case 'album':
+        case 'artist':
+        case 'show':
           return (
             <PlaylistPage
+              key={`${entry.id}:${entry.params.uri}`}
+              kind={entry.id}
               uri={entry.params.uri}
               name={entry.params.name}
               restoreKey={entry.focusKey}
