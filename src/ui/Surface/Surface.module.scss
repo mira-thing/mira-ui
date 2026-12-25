@@ -19,6 +19,10 @@
   --surface-tint-alpha: 0.14;
   border-radius: $r-surface;
   @include glass-panel($face: 0.095);
+
+  &.focused {
+    --surface-tint-alpha: 0.26;
+  }
 }
 
 .card {

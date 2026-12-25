@@ -1,21 +1,15 @@
-import type { TrackPresentation } from '@/hooks/useDJNarration'
 import type { IconName } from '@/ui/icons'
 
-export type HomeCardKey =
-  'now-playing' | 'resume' | 'playlists' | 'queue' | 'devices' | 'bluetooth' | 'settings'
+export type HomeCardKey = 'playlists' | 'queue' | 'devices' | 'bluetooth' | 'settings'
 
 export interface HomeCard {
   key: HomeCardKey
   icon: IconName
   title: string
   subtitle: string
-  /** the now-playing card shows the cover in place of its icon */
-  track?: TrackPresentation
 }
 
 export interface HomeCardsInput {
-  /** what the player is presenting, or null when nothing plays */
-  nowPlaying: TrackPresentation | null
   /** the device playing, when one is */
   deviceName: string | null
   /** Spotify Connect devices in reach */
@@ -26,27 +20,15 @@ export interface HomeCardsInput {
   btDeviceName: string | null
 }
 
-/** Home's cards in knob order. The first is always playback: back to the player, or resume. */
 export function homeCards({
-  nowPlaying,
   deviceName,
   deviceCount,
   queueSummary,
   btDeviceName,
 }: HomeCardsInput): HomeCard[] {
-  const playback: HomeCard = nowPlaying
-    ? {
-        key: 'now-playing',
-        icon: 'playFilled',
-        title: nowPlaying.title,
-        subtitle: nowPlaying.artist,
-        track: nowPlaying,
-      }
-    : { key: 'resume', icon: 'play', title: 'Resume', subtitle: 'Last played device' }
   const devices =
     deviceName ?? (deviceCount > 0 ? `${deviceCount} available` : 'Open Spotify on your phone')
   return [
-    playback,
     { key: 'playlists', icon: 'playlist', title: 'Playlists', subtitle: 'Your library' },
     {
       key: 'queue',

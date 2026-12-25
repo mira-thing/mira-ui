@@ -48,3 +48,16 @@
 .pageInactive.pageUnderSlideIn {
   transition: none;
 }
+
+// the now playing bar's 72px plus its gap
+.withFooter {
+  --footer-reserve: 84px;
+}
+
+.footer {
+  position: absolute;
+  right: $pad-x;
+  bottom: $pad-y;
+  left: $pad-x;
+  z-index: $z-bottom-bar;
+}

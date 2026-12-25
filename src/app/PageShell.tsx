@@ -25,6 +25,8 @@ export interface PageShellProps<R extends BaseRoute = PageRoute> {
   renderPage: (entry: PageEntry<R>) => ReactNode
   /** drawn over every page, inside the shell's own container */
   overlays?: ReactNode
+  /** one node under the pages so it doesn't remount on navigation */
+  footer?: ReactNode
   /** what the shell's theme follows; idle without art */
   theme?: ThemeInput
   /** re-rasterises the glass panels when it changes; the page id is deliberately not in it */
@@ -46,6 +48,7 @@ export function PageShell<R extends BaseRoute = PageRoute>({
   onBack,
   renderPage,
   overlays,
+  footer = null,
   theme,
   paintKey = '',
   slideIn = [],
@@ -94,7 +97,11 @@ export function PageShell<R extends BaseRoute = PageRoute>({
   const mounted = [root, ...above.sort((a, b) => a.key - b.key)]
 
   return (
-    <ThemeProvider {...theme} ref={rootRef} className={styles.shell}>
+    <ThemeProvider
+      {...theme}
+      ref={rootRef}
+      className={[styles.shell, footer ? styles.withFooter : ''].filter(Boolean).join(' ')}
+    >
       {mounted.map((entry) => {
         const isCurrent = entry.key === shown.key
         const isLeaving = entry.key === leavingKey
@@ -120,6 +127,7 @@ export function PageShell<R extends BaseRoute = PageRoute>({
           </div>
         )
       })}
+      {footer ? <div className={styles.footer}>{footer}</div> : null}
       {overlays}
     </ThemeProvider>
   )

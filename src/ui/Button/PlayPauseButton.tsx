@@ -4,12 +4,13 @@ import { PlayPauseIcon } from './PlayPauseIcon'
 export interface PlayPauseButtonProps {
   isPaused: boolean
   onPress?: () => void
-  /** `lg` is the player's filled disc; `mini` is a bare glyph for the mini-player */
-  size?: 'mini' | 'lg'
+  /** `lg` is the player's filled disc, `bar` the same disc smaller; `mini` is a bare glyph */
+  size?: 'mini' | 'bar' | 'lg'
 }
 
 const LAYOUT = {
   mini: { button: 'md', icon: 28 },
+  bar: { button: 'disc', icon: 26 },
   lg: { button: 'lg', icon: 36 },
 } as const
 

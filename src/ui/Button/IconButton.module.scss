@@ -55,6 +55,12 @@
   }
 }
 
+// player's disc, sized for the bar
+.btnDisc {
+  width: 52px;
+  height: 52px;
+}
+
 .toggleOn {
   color: $text-primary;
 
